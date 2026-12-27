@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
@@ -131,5 +132,16 @@ class ModelFoundationTest extends TestCase
         self::assertTrue($cashier->hasRole('cashier'));
         self::assertFalse($cashier->is_active);
         self::assertFalse($cashier->hasPermissionTo('admin.access', 'web'));
+    }
+
+    public function test_order_date_scope_converts_business_timezone_to_utc(): void
+    {
+        $from = CarbonImmutable::parse('2024-01-01 05:00:00', 'Asia/Tashkent');
+        $to = $from->addMinute();
+
+        self::assertSame(
+            ['2024-01-01 00:00:00.000000', '2024-01-01 00:01:00.000000'],
+            Order::betweenDates($from, $to)->getBindings(),
+        );
     }
 }

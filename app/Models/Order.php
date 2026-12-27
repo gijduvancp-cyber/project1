@@ -8,6 +8,7 @@ use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Models\Concerns\HasBinaryUuid;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -114,6 +115,9 @@ class Order extends Model
     /** Filter by order creation time in UTC; sale time is sold_at. */
     public function scopeBetweenDates(Builder $query, \DateTimeInterface $from, \DateTimeInterface $to): Builder
     {
-        return $query->whereBetween('created_at', [$from, $to]);
+        return $query->whereBetween('created_at', [
+            Carbon::instance(\DateTime::createFromInterface($from))->utc()->format('Y-m-d H:i:s.u'),
+            Carbon::instance(\DateTime::createFromInterface($to))->utc()->format('Y-m-d H:i:s.u'),
+        ]);
     }
 }
