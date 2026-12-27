@@ -61,3 +61,11 @@ All status values below are stable application enum codes, not strings; backend 
 - Housekeeping, backup/restore, production query benchmarks, fiscal requirements, customer-data retention, provider integration and offline operation recovery remain later milestones.
 
 A conceptual ERD and full schema are supplied by the SQL relationships; the business table count is fixed for the initial baseline, not for future versioned requirements.
+
+## Phase A Eloquent conventions
+
+The 39 custom models map the 44 business tables after the five Spatie Permission tables are left to Spatie. Integer IDs remain primary keys except `inventory.product_variant_id`. UUIDs are stored as 16 bytes in MySQL's unswapped `UUID_TO_BIN` order. Use `byUuid()` for lookups; ordinary query builder predicates do not apply attribute casts.
+
+Model fillable lists permit only ordinary input fields. Posting services must set guarded quantities, prices, monetary totals, statuses, hashes, and audit data explicitly after validation and authorization. API resources must use explicit field allowlists and policy checks; hidden attributes only guard default serialization. Eager load needed relationships in API resources and lists to avoid query growth. `effective_base_price` is a base price before discounts; `sold_at` is the actual sale timestamp, while the order `betweenDates` scope filters `created_at` in UTC.
+
+The database's composite foreign keys remain authoritative. Eloquent uses the unique single-column IDs for navigation. Transactional services in later phases must validate same-order return/refund references, same-variant reservation/allocation references, POS session device/register ownership, and all aggregate totals under row locks. The models do not post inventory or financial entries.
