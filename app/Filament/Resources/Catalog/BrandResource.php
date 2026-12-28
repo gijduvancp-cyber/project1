@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Catalog;
 use App\Models\Brand;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
@@ -19,6 +20,7 @@ class BrandResource extends Resource
         return $schema->components([
             TextInput::make('name')->required()->maxLength(150),
             TextInput::make('slug')->required()->maxLength(191)->alphaDash()->ascii()->unique(ignoreRecord: true),
+            Toggle::make('is_active')->default(true),
         ]);
     }
 

@@ -56,7 +56,7 @@ GitHub Actions runs PHP syntax checks, MySQL 8.4 bootstrap twice, relational/qua
 
 ## Phase C1 catalog
 
-Use `/admin/catalog/categories`, `/admin/catalog/brands`, and `/admin/catalog/products` with the seeded `products.manage` permission. Edit a product to manage its colors and discounts. Open **Images and variants** on a color to manage its photos, sizes, SKU, barcode, and price overrides. Categories, products, and variants can be deactivated. The baseline has no brand status field, so brands can be edited and products can be unbranded.
+Use `/admin/catalog/categories`, `/admin/catalog/brands`, and `/admin/catalog/products` with the seeded `products.manage` permission. Edit a product to manage its colors and discounts. Open **Images and variants** on a color to manage its photos, sizes, SKU, barcode, and price overrides. Categories, brands, products, and variants can be deactivated. Brand status uses a namespaced entry in the existing settings table because the brand table has no status column. Products keep their existing brand when it is deactivated. New assignments require an active brand, and products can be unbranded.
 
 Set `CATALOG_IMAGE_DISK` to a publicly readable Laravel disk. The default is `public`; run `php artisan storage:link` for local public storage. Only the path is stored in MySQL. Image removal unlinks the catalog record. File retention and cleanup are managed separately on the disk.
 

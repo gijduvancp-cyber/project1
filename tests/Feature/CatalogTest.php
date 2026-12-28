@@ -8,6 +8,7 @@ use App\Filament\Resources\Catalog\ColorVariantsManager;
 use App\Filament\Resources\Catalog\CreateProduct;
 use App\Filament\Resources\Catalog\EditProduct;
 use App\Filament\Resources\Catalog\EditProductColor;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Inventory;
 use App\Models\Product;
@@ -103,6 +104,23 @@ class CatalogTest extends TestCase
         $this->get('/admin/catalog/products/'.$product->id.'/edit')->assertForbidden();
         self::assertFalse($user->can('delete', $product));
         self::assertFalse($user->can('delete', new ProductImage));
+    }
+
+    public function test_deactivated_brand_keeps_existing_products_and_blocks_new_assignments(): void
+    {
+        $brand = Brand::factory()->create();
+        $product = Product::factory()->for($brand)->create();
+        $writer = app(CatalogWriter::class);
+        $writer->save($brand, ['is_active' => false]);
+
+        self::assertFalse(Brand::active()->whereKey($brand->id)->exists());
+        self::assertSame($brand->id, $product->fresh()->brand_id);
+        $other = Product::factory()->create();
+        $this->rejects('brand_id', fn () => $writer->save($other, ['brand_id' => $brand->id]));
+
+        $writer->save($brand, ['is_active' => true]);
+        $writer->save($other, ['brand_id' => $brand->id]);
+        self::assertSame($brand->id, $other->fresh()->brand_id);
     }
 
     public function test_category_cycles_are_rejected(): void

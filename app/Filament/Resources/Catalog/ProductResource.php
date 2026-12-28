@@ -27,7 +27,7 @@ class ProductResource extends Resource
             TextInput::make('slug')->required()->maxLength(191)->alphaDash()->ascii()->unique(ignoreRecord: true),
             TextInput::make('article')->required()->maxLength(64)->ascii()->unique(ignoreRecord: true),
             Select::make('category_id')->label('Category')->options(fn () => Category::orderBy('name')->pluck('name', 'id'))->searchable()->exists('categories', 'id')->required(),
-            Select::make('brand_id')->label('Brand')->options(fn () => Brand::orderBy('name')->pluck('name', 'id'))->searchable()->exists('brands', 'id'),
+            Select::make('brand_id')->label('Brand')->options(fn (?Product $record) => Brand::query()->where(fn ($query) => $query->active()->when($record?->brand_id, fn ($query, $brandId) => $query->orWhere('id', $brandId)))->orderBy('name')->pluck('name', 'id'))->searchable()->exists('brands', 'id'),
             Textarea::make('description')->maxLength(16000)->columnSpanFull(),
             CatalogFields::money('base_price')->required(),
             Toggle::make('is_active')->default(true),

@@ -3,12 +3,15 @@
 namespace App\Domain\Catalog;
 
 use App\Enums\ProductDiscountType;
+use App\Enums\SettingType;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductColor;
 use App\Models\ProductDiscount;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\Setting;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -22,6 +25,17 @@ final class CatalogWriter
         try {
             return DB::transaction(function () use ($record, $data): Model {
                 $record->fill($data);
+
+                if ($record instanceof Brand && $record->exists) {
+                    Brand::query()->lockForUpdate()->findOrFail($record->getKey());
+                }
+
+                if ($record instanceof Product && $record->brand_id && $record->isDirty('brand_id')) {
+                    $brand = Brand::query()->lockForUpdate()->findOrFail($record->brand_id);
+                    if (Setting::where('key', $brand->inactiveSettingKey())->lockForUpdate()->first()) {
+                        throw ValidationException::withMessages(['brand_id' => 'Choose an active brand.']);
+                    }
+                }
 
                 if ($record instanceof Category) {
                     $this->validateParent($record);
@@ -42,6 +56,15 @@ final class CatalogWriter
                 }
 
                 $record->save();
+
+                if ($record instanceof Brand && array_key_exists('is_active', $data)) {
+                    $key = $record->inactiveSettingKey();
+                    if ($data['is_active']) {
+                        Setting::where('key', $key)->delete();
+                    } else {
+                        Setting::updateOrCreate(['key' => $key], ['value' => 'true', 'type' => SettingType::Boolean]);
+                    }
+                }
 
                 return $record;
             }, 3);
