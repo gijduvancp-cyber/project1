@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Fulfillment;
 
+use App\Domain\Orders\FulfillOrder;
 use App\Enums\OrderPaymentCondition;
+use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
 use App\Models\Order;
 use Filament\Actions\ViewAction;
@@ -65,6 +67,9 @@ class WebOrderResource extends Resource
             TextEntry::make('delivery.recipient_name'), TextEntry::make('delivery.phone'), TextEntry::make('delivery.region'),
             TextEntry::make('delivery.district'), TextEntry::make('delivery.address'),
             TextEntry::make('subtotal'), TextEntry::make('discount_total'), TextEntry::make('total'),
+            TextEntry::make('cash_due')->label('Cash due at delivery')
+                ->visible(fn (Order $record) => $record->payment_status === OrderPaymentStatus::Pending)
+                ->state(fn (Order $record) => (string) FulfillOrder::cashDue($record)),
             TextEntry::make('payment_condition')->formatStateUsing(fn () => 'Cash on delivery'),
             TextEntry::make('payment_status')->formatStateUsing(fn ($state) => $state->name),
             TextEntry::make('status')->formatStateUsing(fn ($state) => $state->name),

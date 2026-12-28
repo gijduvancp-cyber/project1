@@ -7,12 +7,14 @@ use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\SalesReturnStatus;
 use App\Enums\StockMovementType;
 use App\Enums\StockReservationStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductVariant;
+use App\Models\ReturnItem;
 use App\Models\StockMovement;
 use App\Models\User;
 use Brick\Math\BigDecimal;
@@ -31,6 +33,15 @@ final class FulfillOrder
             OrderStatus::Shipped => [OrderStatus::Completed],
             default => [],
         };
+    }
+
+    public static function cashDue(Order $order): BigDecimal
+    {
+        $credit = ReturnItem::where('order_id', $order->id)
+            ->whereHas('salesReturn', fn ($query) => $query->where('status', SalesReturnStatus::Completed))
+            ->sum('refund_amount');
+
+        return BigDecimal::of($order->total)->minus($credit);
     }
 
     public function transition(User $actor, Order $record, OrderStatus $target): void
@@ -72,14 +83,21 @@ final class FulfillOrder
                 $delivery->delivered_at = $now;
                 $order->payment_status = OrderPaymentStatus::Paid;
 
-                if (BigDecimal::of($order->total)->isGreaterThan(0)) {
+                $returns = ReturnItem::where('order_id', $order->id)
+                    ->whereHas('salesReturn', fn ($query) => $query->where('status', SalesReturnStatus::Completed))->get();
+                $due = self::cashDue($order);
+                if ($due->isGreaterThan(0)) {
                     (new Payment)->forceFill([
                         'order_id' => $order->id,
                         'method' => PaymentMethod::Cash,
-                        'amount' => $order->total,
+                        'amount' => (string) $due,
                         'status' => PaymentStatus::Succeeded,
                         'paid_at' => $now,
                     ])->save();
+                }
+                if ($returns->isNotEmpty()) {
+                    $target = $returns->sum('quantity') === (int) $order->items()->sum('quantity')
+                        ? OrderStatus::Returned : OrderStatus::PartiallyReturned;
                 }
             } elseif ($target === OrderStatus::Cancelled) {
                 $order->payment_status = OrderPaymentStatus::Unpaid;

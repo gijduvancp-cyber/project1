@@ -91,3 +91,11 @@ Guest checkout remains available. Orders placed while signed in appear under `/a
 Staff with panel access and `orders.manage` can open `/admin/web-orders`. Confirm the pending COD order, start preparing it, mark it dispatched, and then confirm delivery and cash received. Dispatch consumes the active reservation, deducts physical stock, and snapshots the current average inventory cost. Confirming delivery records a cash payment for positive totals. Every transition records the actor and timestamp. Cancel before dispatch to release the hold without changing physical stock. If a reservation has expired, cancel and ask the customer to place a new order. Dispatched orders cannot be cancelled in this workflow.
 
 Keep the Laravel scheduler running for reservation expiry. Confirming or preparing an order does not extend its hold. C4 uses the existing schema and installer.
+
+## Phase C5 returns and exchanges
+
+Use `/admin/returns` with both admin panel access and `returns.manage`. The seeded super admin and manager roles have both. Select a dispatched or completed order, enter a reason, and choose the original lines, quantities, and condition. Sellable items return to physical stock at the original outbound unit cost, using the same six-decimal weighted averaging as receipts. Unsellable items are recorded as damaged and kept out of stock. Posted records are read only.
+
+An exchange requires a different available variant and issues one replacement per returned unit. It creates a separate linked, no-charge replacement order and stock movement. This stock workflow does not collect price differences, issue refunds for amounts already paid, or integrate payment gateways. Pure returns from dispatched COD orders reduce the cash due at delivery by the returned share of the original net line value. The return amount fields hold this uncollected credit. Exchange quantities do not reduce the original cash due. The dispatched order remains open for settlement until delivery records the remaining cash and final return status.
+
+The original order and its line snapshots are preserved. Posting locks the original order, then locks affected variants and inventory in ID order. The return reference protects a repeated submission, and cumulative quantities prevent returning more than was fulfilled. C5 uses the existing SQL schema and installer.

@@ -11,6 +11,7 @@ use App\Models\ProductColor;
 use App\Models\ProductDiscount;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\ReturnItem;
 use App\Models\Size;
 use App\Models\StockReceiptItem;
 use App\Models\User;
@@ -39,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'product' => Product::class,
             'order_item' => OrderItem::class,
+            'return_item' => ReturnItem::class,
             'stock_receipt_item' => StockReceiptItem::class,
         ]);
     }
