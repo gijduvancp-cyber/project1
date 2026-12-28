@@ -15,6 +15,10 @@ class ManagementReports extends Page
 
     protected string $view = 'filament.pages.management-reports';
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Moliya';
+
+    protected static ?string $navigationLabel = 'Hisobotlar';
+
     protected static ?string $slug = 'management-reports';
 
     public string $from = '';

@@ -25,12 +25,12 @@ class ColorImagesManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            FileUpload::make('path')->label('Image')->disk(config('catalog.image_disk'))->directory('catalog/colors')
+            FileUpload::make('path')->label('Rasm')->disk(config('catalog.image_disk'))->directory('catalog/colors')
                 ->visibility('public')->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)
                 ->preventFilePathTampering()->required(),
             TextInput::make('alt_text')->maxLength(255),
             CatalogFields::sortOrder(),
-            Toggle::make('is_primary'),
+            Toggle::make('is_primary')->label('Asosiy rasm'),
         ]);
     }
 

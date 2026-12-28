@@ -18,7 +18,7 @@ class ViewWebOrder extends ViewRecord
 
     protected function resolveRecord(int|string $key): Model
     {
-        return parent::resolveRecord($key)->load(['delivery', 'customer', 'items.reservations', 'statusHistories.changer']);
+        return parent::resolveRecord($key)->load(['delivery', 'customer', 'items.reservations', 'statusHistories.changer', 'payments']);
     }
 
     protected function getHeaderActions(): array

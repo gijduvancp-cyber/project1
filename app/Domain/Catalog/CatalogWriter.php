@@ -55,7 +55,11 @@ final class CatalogWriter
                     }
                 }
 
+                $wasNew = ! $record->exists;
                 $record->save();
+                if ($wasNew && $record instanceof ProductVariant) {
+                    $record->inventory()->create();
+                }
 
                 if ($record instanceof Brand && array_key_exists('is_active', $data)) {
                     $key = $record->inactiveSettingKey();

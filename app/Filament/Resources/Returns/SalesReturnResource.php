@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Returns;
 
 use App\Domain\Returns\PostSalesReturn;
+use App\Enums\SalesReturnStatus;
+use App\Filament\Support\AdminUi;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
@@ -25,6 +27,10 @@ use Illuminate\Support\Str;
 
 class SalesReturnResource extends Resource
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Savdo';
+
+    protected static ?string $navigationLabel = 'Qaytarish va almashtirish';
+
     protected static ?string $model = SalesReturn::class;
 
     protected static ?string $slug = 'returns';
@@ -35,22 +41,25 @@ class SalesReturnResource extends Resource
     {
         return $schema->components([
             Hidden::make('uuid')->default(fn () => (string) Str::uuid()),
-            Select::make('order_id')->label('Original order')->required()->searchable()->live()
+            Select::make('order_id')->label('Dastlabki buyurtma')->required()->searchable()->live()
                 ->getSearchResultsUsing(fn (string $search) => PostSalesReturn::eligibleOrders()
                     ->where('order_number', 'like', $search.'%')->limit(30)->pluck('order_number', 'id'))
                 ->getOptionLabelUsing(fn ($value) => Order::whereKey($value)->value('order_number'))
                 ->afterStateUpdated(fn (Set $set) => $set('items', [])),
-            Select::make('type')->options([1 => 'Return', 2 => 'Exchange'])->default(1)->required()->live(),
-            Textarea::make('reason')->required()->maxLength(255),
+            Select::make('type')->options([1 => 'Qaytarish', 2 => 'Almashtirish'])->default(1)->required()->live(),
+            Textarea::make('reason')->label('Sabab')->required()->maxLength(255),
             Repeater::make('items')->required()->minItems(1)->maxItems(50)->schema([
-                Select::make('order_item_id')->label('Original line')
+                Select::make('order_item_id')->label('Dastlabki qator')
                     ->options(fn (Get $get) => OrderItem::where('order_id', $get('../../order_id'))
-                        ->get()->mapWithKeys(fn (OrderItem $item) => [$item->id => $item->sku.' · '.$item->product_name.' × '.$item->quantity]))
+                        ->withSum(['returnItems as returned_quantity' => fn ($query) => $query->whereHas('salesReturn', fn ($return) => $return->where('status', SalesReturnStatus::Completed))], 'quantity')
+                        ->get()->mapWithKeys(fn (OrderItem $item) => [$item->id => $item->sku.' · '.$item->product_name.
+                            ' · Sotilgan: '.$item->quantity.' · Qaytarilgan: '.(int) $item->returned_quantity.
+                            ' · Qolgan: '.($item->quantity - (int) $item->returned_quantity)]))
                     ->disableOptionsWhenSelectedInSiblingRepeaterItems()->required(),
                 TextInput::make('quantity')->integer()->minValue(1)->maxValue(2147483647)->required(),
                 Select::make('condition')->options([1 => 'Sellable — restock', 2 => 'Unsellable — keep out of stock'])->required(),
             ])->columns(3)->columnSpanFull(),
-            Select::make('replacement_variant_id')->label('Replacement SKU')->searchable()
+            Select::make('replacement_variant_id')->label('Almashtirish varianti')->searchable()
                 ->visible(fn (Get $get) => (int) $get('type') === 2)->required()
                 ->helperText('One replacement unit per returned unit. No extra charge or payment is recorded.')
                 ->getSearchResultsUsing(fn (string $search) => ProductVariant::active()->inStock()
@@ -64,7 +73,7 @@ class SalesReturnResource extends Resource
     {
         return $schema->components([
             TextEntry::make('uuid')->label('Return reference'),
-            TextEntry::make('order.order_number')->label('Original order'),
+            TextEntry::make('order.order_number')->label('Dastlabki buyurtma'),
             TextEntry::make('replacementOrder.order_number')->label('Replacement order')->placeholder('None'),
             TextEntry::make('type')->formatStateUsing(fn ($state) => $state->name),
             TextEntry::make('status')->formatStateUsing(fn ($state) => $state->name),
@@ -87,9 +96,11 @@ class SalesReturnResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('order.order_number')->label('Original order')->searchable(),
+            TextColumn::make('order.order_number')->label('Dastlabki buyurtma')->searchable(),
             TextColumn::make('replacementOrder.order_number')->label('Replacement'),
             TextColumn::make('type')->formatStateUsing(fn ($state) => $state->name),
+            TextColumn::make('processor.name')->label('Xodim'),
+            AdminUi::badge('status', 'Holat'),
             TextColumn::make('processed_at')->dateTime(timezone: 'Asia/Tashkent')->sortable(),
         ])->defaultSort('processed_at', 'desc')->recordActions([ViewAction::make()]);
     }
