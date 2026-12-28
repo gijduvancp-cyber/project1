@@ -96,3 +96,9 @@
         if (!form.contains(event.target)) close();
     });
 })();
+
+window.addEventListener('pageshow', event => {
+    if (event.persisted) document.querySelectorAll('[data-submit-once] button[type="submit"]').forEach(button => {
+        button.disabled = false;
+    });
+});

@@ -32,7 +32,7 @@ class ColorVariantsManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([TextColumn::make('size.name'), TextColumn::make('sku')->searchable(), TextColumn::make('barcode')->searchable(), TextColumn::make('effective_base_price')->label('Effective base price'), IconColumn::make('is_active')->boolean()])
+        return $table->columns([TextColumn::make('size.name'), TextColumn::make('sku')->searchable(), TextColumn::make('barcode')->searchable(), TextColumn::make('effective_base_price')->label('Amaldagi asosiy narx'), IconColumn::make('is_active')->boolean()])
 
             ->modifyQueryUsing(fn ($query) => $query->with('productColor.product'))
             ->headerActions([

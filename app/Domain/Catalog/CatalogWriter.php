@@ -33,7 +33,7 @@ final class CatalogWriter
                 if ($record instanceof Product && $record->brand_id && $record->isDirty('brand_id')) {
                     $brand = Brand::query()->lockForUpdate()->findOrFail($record->brand_id);
                     if (Setting::where('key', $brand->inactiveSettingKey())->lockForUpdate()->first()) {
-                        throw ValidationException::withMessages(['brand_id' => 'Choose an active brand.']);
+                        throw ValidationException::withMessages(['brand_id' => 'Faol brendni tanlang.']);
                     }
                 }
 
@@ -74,14 +74,14 @@ final class CatalogWriter
             }, 3);
         } catch (UniqueConstraintViolationException $exception) {
             foreach ([
-                'uq_variant_color_size' => ['size_id', 'This size already exists for this color.'],
-                'uq_variant_sku' => ['sku', 'This SKU is already in use.'],
-                'uq_variant_barcode' => ['barcode', 'This barcode is already in use.'],
-                'uq_product_color' => ['color_id', 'This color is already on the product.'],
-                'uq_products_article' => ['article', 'This article is already in use.'],
-                'uq_products_slug' => ['slug', 'This slug is already in use.'],
-                'uq_categories_slug' => ['slug', 'This slug is already in use.'],
-                'uq_brands_slug' => ['slug', 'This slug is already in use.'],
+                'uq_variant_color_size' => ['size_id', 'Bu rang uchun razmer avval qo‘shilgan.'],
+                'uq_variant_sku' => ['sku', 'Bu SKU band.'],
+                'uq_variant_barcode' => ['barcode', 'Bu shtrix-kod band.'],
+                'uq_product_color' => ['color_id', 'Rang mahsulotga avval qo‘shilgan.'],
+                'uq_products_article' => ['article', 'Bu artikul band.'],
+                'uq_products_slug' => ['slug', 'Bu URL nomi band.'],
+                'uq_categories_slug' => ['slug', 'Bu URL nomi band.'],
+                'uq_brands_slug' => ['slug', 'Bu URL nomi band.'],
             ] as $index => [$field, $message]) {
                 if (str_contains($exception->errorInfo[2] ?? '', $index)) {
                     throw ValidationException::withMessages([$field => $message]);
@@ -98,7 +98,7 @@ final class CatalogWriter
         $seen = [];
         for ($id = $category->parent_id; $id !== null; $id = $parents[$id]) {
             if ($id === $category->getKey() || isset($seen[$id]) || ! $parents->has($id)) {
-                throw ValidationException::withMessages(['parent_id' => 'Choose an existing parent that does not create a cycle.']);
+                throw ValidationException::withMessages(['parent_id' => 'Kategoriya zanjirida takrorlanmaydigan yuqori kategoriyani tanlang.']);
             }
             $seen[$id] = true;
         }
@@ -121,11 +121,11 @@ final class CatalogWriter
             $value = BigDecimal::of($record->value);
             if ($value->isLessThanOrEqualTo(0) ||
                 ($record->type === ProductDiscountType::Percentage && $value->isGreaterThan(100))) {
-                throw ValidationException::withMessages(['value' => 'Enter a positive discount, up to 100 for a percentage.']);
+                throw ValidationException::withMessages(['value' => 'Musbat chegirma kiriting. Foiz 100 dan oshmasligi kerak.']);
             }
 
             if ($record->ends_at && $record->ends_at <= $record->starts_at) {
-                throw ValidationException::withMessages(['ends_at' => 'The end must be after the start.']);
+                throw ValidationException::withMessages(['ends_at' => 'Tugash vaqti boshlanishdan keyin bo‘lishi kerak.']);
             }
 
             if ($record->is_active && $product->discounts()->whereKeyNot($record->getKey() ?? 0)
@@ -133,7 +133,7 @@ final class CatalogWriter
                 ->when($record->ends_at, fn ($query, $end) => $query->where('starts_at', '<', $end))
                 ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', $record->starts_at))
                 ->lockForUpdate()->first()) {
-                throw ValidationException::withMessages(['starts_at' => 'This schedule overlaps another active discount.']);
+                throw ValidationException::withMessages(['starts_at' => 'Bu muddat boshqa faol chegirma bilan ustma-ust tushadi.']);
             }
         }
 
@@ -144,7 +144,7 @@ final class CatalogWriter
                 ->lockForUpdate()->pluck('product_variants.price_override')->prepend($base);
             foreach ($prices as $price) {
                 if (BigDecimal::of($record->value)->isGreaterThan($price)) {
-                    throw ValidationException::withMessages(['value' => 'The fixed discount must fit the base price and every variant override.']);
+                    throw ValidationException::withMessages(['value' => 'Belgilangan chegirma asosiy va barcha variant narxlaridan oshmasligi kerak.']);
                 }
             }
         }
@@ -155,7 +155,7 @@ final class CatalogWriter
                 ->orderByDesc('value')->lockForUpdate()->first()?->value;
             if ($maximum !== null && BigDecimal::of($price)->isLessThan($maximum)) {
                 $field = $record instanceof ProductVariant ? 'price_override' : 'base_price';
-                throw ValidationException::withMessages([$field => 'This price is below an existing fixed discount.']);
+                throw ValidationException::withMessages([$field => 'Narx amaldagi belgilangan chegirmadan past.']);
             }
         }
     }

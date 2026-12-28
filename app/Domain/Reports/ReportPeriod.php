@@ -22,7 +22,7 @@ final readonly class ReportPeriod
         $start = CarbonImmutable::parse($from, self::TIMEZONE)->startOfDay();
         $end = CarbonImmutable::parse($through, self::TIMEZONE)->startOfDay()->addDay();
         if ($end > $start->addDays(366)) {
-            throw ValidationException::withMessages(['through' => 'Choose a period of 366 days or fewer.']);
+            throw ValidationException::withMessages(['through' => '366 kundan oshmaydigan davrni tanlang.']);
         }
 
         return new self($start->utc(), $end->utc());

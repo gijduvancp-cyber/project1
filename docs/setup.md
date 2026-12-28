@@ -1,5 +1,7 @@
 # Installation and development
 
+See the [Windows/XAMPP guide](windows-xampp.md) for local Windows setup and the [documentation index](index.md) for current workflows.
+
 ## Requirements
 
 - PHP 8.3+ with mysqli, mbstring, intl, zip, openssl, required Laravel extensions and pdo_mysql (Laravel/Filament's internal connection only).
@@ -26,9 +28,9 @@ The first `php db.php` creates a database with the validated DB_DATABASE name, i
 
 For a **production or clean development database** use `php db.php --no-demo`. No administrator password is hardcoded. Create the first administrator interactively with `php artisan project1:create-admin`; enter a unique email and confirm a password of at least 12 characters with mixed case, a number, and a symbol. The command requires the seeded `super_admin` role and its `admin.access` grant, then creates the user and role assignment in one transaction.
 
-Staff sign in with email and password at `/admin/login`. The `/admin` panel requires an active account with a password and the `admin.access` permission on the `web` guard. Seeded `super_admin`, `manager`, `warehouse_manager`, and `accountant` roles have that permission; `cashier` and `customer` do not. The built-in Filament login limits attempts and uses Laravel sessions and CSRF protection. There is no public staff registration. Customer SMS login is not implemented in this phase.
+Staff sign in with email and password at `/admin/login`. The `/admin` panel requires an active account with a password and the `admin.access` permission on the `web` guard. Seeded `super_admin`, `manager`, `warehouse_manager`, and `accountant` roles have that permission; `cashier` and `customer` do not. The built-in Filament login limits attempts and uses Laravel sessions and CSRF protection. There is no public staff registration. Customer phone/password sign-in does not verify phone ownership by SMS.
 
-Set `APP_KEY` with `php artisan key:generate`. In production, set `APP_ENV=production`, `APP_DEBUG=false`, use HTTPS for `APP_URL`, and configure a secure session cookie with `SESSION_SECURE_COOKIE=true`; retain a suitable `SESSION_DRIVER` such as the configured database driver. The future storefront is at `/`. POS APIs and UI are not yet implemented.
+Set `APP_KEY` with `php artisan key:generate`. In production, set `APP_ENV=production`, `APP_DEBUG=false`, use HTTPS for `APP_URL`, and configure a secure session cookie with `SESSION_SECURE_COOKIE=true`; retain a suitable `SESSION_DRIVER` such as the configured database driver. The storefront is at `/`. The online cashier works at `/pos` and the offline shell is at `/pos/offline.html`. See [online POS](phase-d3.md) and [offline POS](phase-d4.md) for staff access, shifts, pairing and reconciliation.
 
 Without Composer installed, db.php can be run directly with the mysqli extension and environment variables set by the shell (it does not parse .env without the installed dotenv package). Example on a disposable test database:
 
@@ -48,11 +50,11 @@ Never expose the repository root or db.php via a web server. Configure the serve
 
 The reviewed baseline is `database/schema.sql`; the database creation template is `database/create.sql`. `seed-base.sql` stores required RBAC and settings, and `seed.sql` stores fictional fixtures. `db.php` uses only mysqli, no framework database driver. The agreed exception is that Laravel, Eloquent and Filament may use their standard internal PDO-based MySQL driver.
 
-Do not run Laravel's default create-users/cache/jobs migrations over this baseline. The matching infrastructure tables are installed in SQL. New schema changes must be reviewed Laravel migrations with corresponding version/upgrade handling; never edit a deployed database's history or replace the baseline destructively. Package versions are declared as compatible major ranges; dependency lockfiles must be generated and committed after a successful dependency installation before production.
+Do not run Laravel's default create-users/cache/jobs migrations over this baseline. The matching infrastructure tables are installed in SQL. Schema changes need reviewed SQL baselines and versioned upgrades for existing installations. Preserve deployed history. Use the committed Composer lockfile. The frontend currently installs with npm install. Review schema changes and include an explicit upgrade plan before applying them to an existing installation.
 
 ## Verification
 
-GitHub Actions runs PHP syntax checks, MySQL 8.4 bootstrap twice, relational/quantity smoke tests, Composer installation, route listing and asset compilation. The test uses an isolated database and refuses production. Application integration, concurrency, payment provider, offline synchronization, fiscal receipts and security tests remain future implementation work.
+GitHub Actions runs PHP syntax checks, MySQL 8.4 bootstrap twice, relational/quantity smoke tests, Composer installation, route listing and asset compilation. The test uses an isolated database and refuses production. CI also runs the existing application test suite. The consolidated [E1 checklist](phase-e1-checklist.md) covers broader verification, including concurrency, provider sandbox, offline operation and printers.
 
 ## Phase C1 catalog
 
@@ -62,7 +64,7 @@ Set `CATALOG_IMAGE_DISK` to a publicly readable Laravel disk. The default is `pu
 
 A variant inherits the product base price when its override is blank. Fixed discounts must fit that base price and every override. Percentage discounts must be greater than zero and at most 100, as required by the SQL baseline. Schedules are entered in Asia/Tashkent, stored in UTC, and include the start but exclude the end. An empty end is open ended. Catalog writes lock the parent product before checking competing schedules, and lock the color before changing its primary image. Direct SQL or other writers must follow the same locking protocol because MySQL does not enforce schedule overlap.
 
-Catalog management covers merchandising data. Inventory receipts, stock adjustments, sales, checkout, and POS remain separate phases.
+Catalog management covers merchandising data. Inventory and sales use their own operational screens.
 
 ## Phase C2 inventory receipts
 
@@ -74,11 +76,11 @@ Posted receipts are read only. The current workflow has no receipt reversal that
 
 ## Phase C3 sales and guest orders
 
-Staff with both panel access and `pos.sell` can use `/admin/sales`. In the existing seed, super admins have both permissions. Cashiers have `pos.sell` but lack admin panel access. Search by SKU, exact barcode, or product name, and record cash or a card payment already collected on an external terminal. Posting records the sale and reduces physical stock immediately. Zero-total sales have no payment row because the schema requires a positive payment amount. This phase does not open or reconcile cashier sessions, cancel posted sales, or integrate payment gateways.
+Staff with both panel access and `pos.sell` can use `/admin/sales`. In the existing seed, super admins have both permissions. Cashiers have `pos.sell` but lack admin panel access. Search by SKU, exact barcode, or product name, and record cash or a card payment already collected on an external terminal. Posting records the sale and reduces physical stock immediately. Zero-total sales have no payment row because the schema requires a positive payment amount. Current POS and Filament sale posting require an open shift. See [D3](phase-d3.md) for current cashier setup. Posted sales remain read-only.
 
 The public catalog is at `/`, with a session-scoped guest cart at `/cart`. Checkout stores the recipient and phone on the delivery record, and does not create a user identity. Orders start pending with cash due on delivery, no payment row, and a reservation for each line. The store currently charges no delivery fee. Order fulfillment and customer cancellation are outside this phase.
 
-Run Laravel's scheduler every minute (`php artisan schedule:run`) or run `php artisan project1:expire-reservations` directly. Expiry releases reserved units once, leaves physical stock intact, and preserves the order and expired reservation history. This phase leaves the order header pending after expiration. A future fulfillment flow must require valid reservations before accepting an order. Stock writes also reclaim expired reservations for the variants being posted. Availability is physical stock less reserved and offline allocated stock. Sales and checkout lock products, then variants and their inventory rows in variant ID order, consistent with the receipt workflow's variant and inventory ordering.
+Run Laravel's scheduler every minute (`php artisan schedule:run`) or run `php artisan project1:expire-reservations` directly. Expiry releases reserved units once, leaves physical stock intact, and preserves the order and expired reservation history. This phase leaves the order header pending after expiration. Fulfillment requires valid reservations before dispatch. Stock writes also reclaim expired reservations for the variants being posted. Availability is physical stock less reserved and offline allocated stock. Sales and checkout lock products, then variants and their inventory rows in variant ID order, consistent with the receipt workflow's variant and inventory ordering.
 
 The server calculates prices at posting. It uses the variant override when set and applies the current product discount. Percentage discounts are rounded half up per line to cents, and fixed discounts apply per unit. The sale snapshots the current weighted average cost without changing that average. Staff should confirm the price before recording externally collected payment.
 
@@ -96,7 +98,7 @@ Keep the Laravel scheduler running for reservation expiry. Confirming or prepari
 
 Use `/admin/returns` with both admin panel access and `returns.manage`. The seeded super admin and manager roles have both. Select a dispatched or completed order, enter a reason, and choose the original lines, quantities, and condition. Sellable items return to physical stock at the original outbound unit cost, using the same six-decimal weighted averaging as receipts. Unsellable items are recorded as damaged and kept out of stock. Posted records are read only.
 
-An exchange requires a different available variant and issues one replacement per returned unit. It creates a separate linked, no-charge replacement order and stock movement. This stock workflow does not collect price differences, issue refunds for amounts already paid, or integrate payment gateways. Pure returns from dispatched COD orders reduce the cash due at delivery by the returned share of the original net line value. The return amount fields hold this uncollected credit. Exchange quantities do not reduce the original cash due. The dispatched order remains open for settlement until delivery records the remaining cash and final return status.
+An exchange requires a different available variant and issues one replacement per returned unit. It creates a separate linked, no-charge replacement order and stock movement. The stock workflow posts the replacement separately. [D5 settlement](phase-d5.md) records supported price differences and payouts without changing historical order totals. Pure returns from dispatched COD orders reduce the cash due at delivery by the returned share of the original net line value. The return amount fields hold this uncollected credit. Exchange quantities do not reduce the original cash due. The dispatched order remains open for settlement until delivery records the remaining cash and final return status.
 
 The original order and its line snapshots are preserved. Posting locks the original order, then locks affected variants and inventory in ID order. The return reference protects a repeated submission, and cumulative quantities prevent returning more than was fulfilled. C5 uses the existing SQL schema and installer.
 
@@ -119,4 +121,4 @@ Signed-in customers can choose Payme or Click at checkout when the provider is c
 
 Set the public HTTPS `APP_URL`, keep credentials in deployment secrets and refresh Laravel's configuration cache after changes. Disable debug output and exclude callback bodies and authorization headers from logging. Test with provider sandbox credentials before enabling production.
 
-Unpaid online reservations expire 12 hours after checkout. A successful callback retains stock until dispatch. A failed or cancelled attempt is kept in order history. Place a new order to retry after a terminal failure. Reconcile callbacks rejected after reservation expiry in the provider console before taking any action on the order. Payme cancellation of an already confirmed payment is rejected because refunds are outside this phase. Confirm fiscal receipt requirements with the providers before production activation.
+Unpaid online reservations expire 12 hours after checkout. A successful callback retains stock until dispatch. A failed or cancelled attempt is kept in order history. Place a new order to retry after a terminal failure. Reconcile callbacks rejected after reservation expiry in the provider console before taking any action on the order. Payme cancellation of an already confirmed payment is rejected and D5 records Payme/Click refunds as pending manual reconciliation only. Confirm fiscal receipt requirements with the providers before production activation.

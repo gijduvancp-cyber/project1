@@ -10,6 +10,7 @@ use App\Enums\PaymentMethod;
 use App\Filament\Support\AdminUi;
 use App\Models\Order;
 use App\Models\ProductVariant;
+use App\Support\Presentation;
 use Brick\Math\BigDecimal;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Checkbox;
@@ -38,7 +39,9 @@ class SaleResource extends Resource
 
     protected static ?string $slug = 'sales';
 
-    protected static ?string $modelLabel = 'sale';
+    protected static ?string $modelLabel = 'savdo';
+
+    protected static ?string $pluralModelLabel = 'Savdolar';
 
     public static function getEloquentQuery(): Builder
     {
@@ -87,10 +90,10 @@ class SaleResource extends Resource
         return $schema->components([
             TextEntry::make('order_number'),
             TextEntry::make('sold_at')->dateTime(timezone: 'Asia/Tashkent'),
-            TextEntry::make('creator.name')->label('Posted by'),
+            TextEntry::make('creator.name')->label('Yozgan xodim'),
             TextEntry::make('total'),
-            TextEntry::make('payment_status')->formatStateUsing(fn ($state) => $state->name),
-            TextEntry::make('payments.method')->formatStateUsing(fn (PaymentMethod $state) => $state->name),
+            TextEntry::make('payment_status')->formatStateUsing(fn ($state) => Presentation::status($state)),
+            TextEntry::make('payments.method')->formatStateUsing(fn (PaymentMethod $state) => Presentation::status($state)),
             RepeatableEntry::make('items')->schema([
                 TextEntry::make('product_name'), TextEntry::make('sku'), TextEntry::make('quantity'),
                 TextEntry::make('unit_price'), TextEntry::make('discount_amount'), TextEntry::make('total'),
@@ -109,7 +112,7 @@ class SaleResource extends Resource
             AdminUi::badge('payment_status', 'To‘lov holati'),
             AdminUi::badge('status', 'Savdo holati'),
             TextColumn::make('sold_at')->dateTime(timezone: 'Asia/Tashkent')->sortable(),
-            TextColumn::make('total')->label('Jami')->suffix(' UZS')->sortable(),
+            TextColumn::make('total')->label('Jami')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state))->sortable(),
         ])->filters([
             AdminUi::filter('payment_status', 'To‘lov holati', OrderPaymentStatus::class),
             AdminUi::filter('status', 'Savdo holati', OrderStatus::class),

@@ -9,6 +9,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Filament\Support\AdminUi;
 use App\Models\Order;
+use App\Support\Presentation;
 use Brick\Math\BigDecimal;
 use Filament\Widgets\Widget;
 
@@ -29,9 +30,9 @@ class StoreOverview extends Widget
         $stats = $charts = $lists = [];
 
         if (AdminUi::allows('reports.view')) {
-            $stats['Bugungi hisoblangan savdo'] = $report->totals($day)->amount.' UZS';
-            $stats['Joriy oy hisoblangan savdo'] = $report->totals($month)->amount.' UZS';
-            $stats['Ombor qiymati'] = $report->inventoryTotals()->valuation.' UZS';
+            $stats['Bugungi hisobga olingan savdo'] = Presentation::money($report->totals($day)->amount);
+            $stats['Joriy oy hisobga olingan savdo'] = Presentation::money($report->totals($month)->amount);
+            $stats['Ombor qiymati'] = Presentation::money($report->inventoryTotals()->valuation);
             $charts['Joriy oy kunlik savdosi'] = $report->byDate($month)->reverse()->pluck('amount', 'period')->all();
             $charts['Oylar bo‘yicha savdo'] = $report->byDate(
                 ReportPeriod::fromDates($monthStart->copy()->subMonthsNoOverflow(11)->toDateString(), $today),
@@ -45,9 +46,9 @@ class StoreOverview extends Widget
         }
 
         if (AdminUi::allows('finance.view')) {
-            foreach (['Bugungi tushum' => $day, 'Joriy oy tushumi' => $month] as $label => $period) {
-                $stats[$label] = $report->payments($period)->where('status', PaymentStatus::Succeeded->value)
-                    ->reduce(fn (BigDecimal $total, $row) => $total->plus($row->amount), BigDecimal::zero()->toScale(2)).' UZS';
+            foreach (['Bugungi qabul qilingan to‘lovlar' => $day, 'Joriy oy qabul qilingan to‘lovlar' => $month] as $label => $period) {
+                $stats[$label] = Presentation::money((string) $report->payments($period)->where('status', PaymentStatus::Succeeded->value)
+                    ->reduce(fn (BigDecimal $total, $row) => $total->plus($row->amount), BigDecimal::zero()->toScale(2)));
             }
         }
 
@@ -65,7 +66,7 @@ class StoreOverview extends Widget
 
         if (AdminUi::allows('pos.sell')) {
             $lists['So‘nggi savdolar'] = Order::where('source', OrderSource::Pos)->whereNotNull('sold_at')
-                ->latest('sold_at')->limit(8)->pluck('total', 'order_number')->map(fn ($amount) => $amount.' UZS')->all();
+                ->latest('sold_at')->limit(8)->pluck('total', 'order_number')->map(fn ($amount) => Presentation::money($amount))->all();
         }
 
         return compact('stats', 'charts', 'lists');

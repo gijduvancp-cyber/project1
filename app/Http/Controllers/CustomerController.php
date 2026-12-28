@@ -29,7 +29,7 @@ final class CustomerController
             'name' => 'required|string|max:150',
             'phone' => ['required', self::PHONE_RULE, 'unique:users,phone'],
             'password' => ['bail', 'required', 'string', Password::min(12), 'confirmed',
-                fn ($attribute, $value, $fail) => strlen($value) > 72 ? $fail('Use at most 72 bytes for the password.') : null],
+                fn ($attribute, $value, $fail) => strlen($value) > 72 ? $fail('Parol 72 baytdan oshmasligi kerak.') : null],
         ]);
 
         try {
@@ -45,7 +45,7 @@ final class CustomerController
                 throw $exception;
             }
 
-            throw ValidationException::withMessages(['phone' => 'This phone number is already registered.']);
+            throw ValidationException::withMessages(['phone' => 'Bu telefon raqami avval ro‘yxatdan o‘tgan.']);
         }
 
         Auth::guard('customer')->login($customer);
@@ -67,7 +67,7 @@ final class CustomerController
             $credentials + ['is_active' => true],
             fn (User $user) => $user->hasRole('customer', 'web')
         )) {
-            throw ValidationException::withMessages(['phone' => 'These credentials do not match our records.']);
+            throw ValidationException::withMessages(['phone' => 'Telefon raqami yoki parol mos kelmadi.']);
         }
 
         $request->session()->regenerate();

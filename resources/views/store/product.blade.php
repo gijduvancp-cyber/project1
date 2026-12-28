@@ -29,10 +29,13 @@
 @endphp
 <p class="detail-price">{{ $money($price) }} @if($regular > $price)<del>{{ $money($regular) }}</del>@endif</p>
 @endif
-<h2>Rang</h2><div class="options">@foreach($product->productColors as $choice)
+<h2>Rang</h2>
+<p class="muted">Tanlangan rang: {{ $color?->color->name ?? '—' }}</p><div class="options">@foreach($product->productColors as $choice)
 <a href="{{ route('store.product',['slug'=>$product->slug,'color'=>$choice->id]) }}" @if($color?->id===$choice->id) aria-current="true" @endif>{{ $choice->color->name }}</a>
 @endforeach</div>
-<h2>Razmer</h2><div class="options">
+<h2>Razmer</h2>
+@if($variant)<p class="muted">Tanlangan razmer: {{ $variant->size->name }}</p>@endif
+<p class="muted">Faqat shu rangda ishlab chiqarilgan razmerlar ko‘rsatiladi. Usti chizilgan razmer vaqtincha sotuvda yo‘q.</p><div class="options">
 @foreach($color?->variants->sortBy(fn($option)=>$option->size->sort_order) ?? [] as $option)
 @if(($option->inventory?->available_quantity ?? 0)>0)
 <a href="{{ route('store.product',['slug'=>$product->slug,'color'=>$color->id,'variant'=>$option->id]) }}" @if($variant?->id===$option->id) aria-current="true" @endif>{{ $option->size->name }}</a>

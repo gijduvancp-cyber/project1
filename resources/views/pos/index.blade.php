@@ -8,7 +8,7 @@
 @if($sell)
 <section class="panel shift-close" id="recovery" data-actor="{{ $actor->id }}" data-sale="{{ route('pos.sale') }}" hidden>
 <h2>Yozilishi tasdiqlanmagan savdo</h2>
-<p>To‘lovni takrorlamang. Avval shu so‘rovni qayta tekshiring yoki savdolar tarixini oching.</p>
+<p>Pulni qayta olmang. Shu so‘rovni qayta yuboring yoki savdolar tarixi va terminal chekini solishtiring.</p>
 <p id="recovery-status" role="status"></p>
 <button type="button" id="retry-sale">Xuddi shu so‘rovni yuborish</button>
 <a href="{{ route('pos.history') }}">Savdolar tarixi</a>
@@ -53,11 +53,11 @@
 </section>
 <aside class="panel">
 <h2>To‘lov</h2>
-<p class="amount" id="total" aria-live="polite">0 so‘m</p>
+<p class="amount" id="total" aria-live="polite">0 UZS</p>
 <form id="sale-form">
 <label>To‘lov usuli<select name="method"><option value="1">Naqd</option><option value="2">Tashqi terminal</option></select></label>
 <label id="tender-field">Olingan naqd (UZS)<input name="tender" inputmode="decimal" autocomplete="off"></label>
-<label id="terminal-field" class="check" hidden><input type="checkbox" name="card_collected"> Terminal shu summadagi to‘lovni tasdiqladi</label>
+<label id="terminal-field" class="check" hidden><input type="checkbox" name="card_collected"> Ko‘rsatilgan summa tashqi terminalda amalda tasdiqlandi</label>
 <p id="change" role="status"></p>
 <button type="submit" id="post-sale" disabled>Savdoni yozish</button>
 <button type="button" id="refresh-quote" class="quiet">Summani yangilash</button>

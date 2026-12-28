@@ -12,6 +12,7 @@
 <main class="wrap">
 <h1>Oflayn kassa</h1>
 <p>Oflayn savdo faqat ajratilgan mahsulotlar va naqd to‘lov uchun.</p>
+<p id="pairing-state" class="badge"></p>
 <p id="message" role="status" aria-live="polite"></p>
 <div class="inline">
 <button id="pair" disabled>Qurilmani juftlash / katalogni yangilash</button>
@@ -30,7 +31,7 @@
 <section class="panel">
 <h2>Savat</h2>
 <ul id="cart" class="offline-list"></ul>
-<p id="total" class="amount">0,00 UZS</p>
+<p id="total" class="amount">0 UZS</p>
 <form id="collect"><label>Olingan naqd (UZS)<input id="cash" inputmode="decimal" autocomplete="off" required></label>
 <p id="change"></p><button id="save-sale" type="submit" disabled>Naqd savdoni saqlash</button></form>
 </section>

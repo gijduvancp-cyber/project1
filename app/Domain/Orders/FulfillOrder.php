@@ -57,18 +57,18 @@ final class FulfillOrder
             $previous = $order->status;
 
             if (! in_array($target, self::targets($previous), true)) {
-                $this->reject('This status change is no longer available. Refresh the order.');
+                $this->reject('Bu amal endi mavjud emas. Buyurtma sahifasini yangilang.');
             }
 
             $prepaid = $order->payment_condition === OrderPaymentCondition::Prepaid;
             if ($prepaid) {
                 $paid = $order->payment_status === OrderPaymentStatus::Paid;
                 if ($target === OrderStatus::Cancelled ? $paid : ! $paid) {
-                    $this->reject('This transition is unavailable for the current online payment status.');
+                    $this->reject('Joriy onlayn to‘lov holatida bu amal mavjud emas.');
                 }
                 if ($target === OrderStatus::Cancelled && $order->payments()->pending()->whereHas('transactions')->exists()
                     && $order->items()->whereHas('reservations', fn ($query) => $query->active())->exists()) {
-                    $this->reject('An online transaction is pending. Reconcile it with the provider before cancelling.');
+                    $this->reject('Onlayn to‘lov kutilmoqda. Bekor qilishdan oldin provayder bilan tekshiring.');
                 }
                 if ($target === OrderStatus::Cancelled) {
                     $order->payments()->pending()->update(['status' => PaymentStatus::Cancelled]);
@@ -77,13 +77,13 @@ final class FulfillOrder
 
             $delivery = $order->delivery()->lockForUpdate()->first();
             if (! $delivery) {
-                $this->reject('This order has no delivery details.');
+                $this->reject('Buyurtmada yetkazib berish ma’lumotlari yo‘q.');
             }
 
             if ($target !== OrderStatus::Completed) {
                 $items = $order->items()->orderBy('product_variant_id')->orderBy('id')->get();
                 if ($items->isEmpty() && $target !== OrderStatus::Cancelled) {
-                    $this->reject('This order has no items.');
+                    $this->reject('Buyurtmada mahsulotlar yo‘q.');
                 }
                 foreach ($items as $item) {
                     $this->transitionStock($actor, $item, $target);
@@ -147,7 +147,7 @@ final class FulfillOrder
         if ($target !== OrderStatus::Cancelled && (
             $quantity !== $item->quantity || $reservations->contains(fn ($reservation) => $reservation->expires_at <= $now)
         )) {
-            $this->reject('The stock reservation is missing or expired. Cancel the order and ask the customer to reorder.');
+            $this->reject('Qoldiq band qilinmagan yoki band muddati tugagan. Buyurtmani bekor qiling va mijozdan qayta buyurtma berishini so‘rang.');
         }
 
         if (! in_array($target, [OrderStatus::Cancelled, OrderStatus::Shipped], true) || $quantity === 0) {
@@ -155,7 +155,7 @@ final class FulfillOrder
         }
 
         if (! $inventory || $inventory->reserved_quantity < $quantity) {
-            $this->reject('The stock balance and order reservations need reconciliation.');
+            $this->reject('Qoldiq va band qilingan birliklarni solishtirish kerak.');
         }
 
         $inventory->reserved_quantity -= $quantity;

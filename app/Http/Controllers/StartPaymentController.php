@@ -19,7 +19,7 @@ final class StartPaymentController
             abort_unless(PaymentOrder::enabled($provider), 404);
             $method = $provider === 'payme' ? PaymentMethod::Payme : PaymentMethod::Click;
             $payment = PaymentOrder::eligible($order, $method);
-            abort_unless($payment, 409, 'This order is no longer payable.');
+            abort_unless($payment, 409, 'Buyurtma hozir to‘lov uchun ochiq emas. Buyurtma sahifasidagi holatni tekshiring.');
             $return = route('customer.order', $number);
 
             if ($method === PaymentMethod::Payme) {

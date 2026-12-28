@@ -67,11 +67,11 @@ final class StoreController
             $quantity = (int) $data['quantity'] + ($request->input('from_product') === '1' ? ($item?->quantity ?? 0) : 0);
 
             if (! $variant || $quantity > 2147483647 || $variant->inventory->available_quantity < $quantity) {
-                throw ValidationException::withMessages(['quantity' => 'That quantity is no longer available.']);
+                throw ValidationException::withMessages(['quantity' => 'So‘ralgan jami miqdor endi mavjud emas. Savatni ochib miqdorni kamaytiring.']);
             }
 
             if (! $item && $cart->items()->count() >= 50) {
-                throw ValidationException::withMessages(['quantity' => 'A cart can contain at most 50 different variants.']);
+                throw ValidationException::withMessages(['quantity' => 'Savatga ko‘pi bilan 50 xil variant qo‘shish mumkin.']);
             }
             ($item ?? $cart->items()->make(['product_variant_id' => $variant->id]))
                 ->forceFill(['quantity' => $quantity])->save();

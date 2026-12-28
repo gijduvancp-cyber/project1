@@ -9,6 +9,7 @@ use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Filament\Support\AdminUi;
 use App\Models\Order;
+use App\Support\Presentation;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -30,6 +31,10 @@ class WebOrderResource extends Resource
     protected static ?string $model = Order::class;
 
     protected static ?string $slug = 'web-orders';
+
+    protected static ?string $modelLabel = 'buyurtma';
+
+    protected static ?string $pluralModelLabel = 'Buyurtmalar';
 
     public static function getViewAnyAuthorizationResponse(): Response
     {
@@ -58,7 +63,7 @@ class WebOrderResource extends Resource
             TextColumn::make('order_number')->searchable(),
             TextColumn::make('delivery.recipient_name')->label('Qabul qiluvchi')->searchable(),
             TextColumn::make('created_at')->dateTime(timezone: 'Asia/Tashkent')->sortable(),
-            TextColumn::make('total')->label('Jami')->suffix(' UZS')->sortable(),
+            TextColumn::make('total')->label('Jami')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state))->sortable(),
             AdminUi::badge('payment_status', 'To‘lov holati'),
             AdminUi::badge('status', 'Buyurtma holati'),
         ])->filters([
@@ -73,7 +78,7 @@ class WebOrderResource extends Resource
     {
         return $schema->components([
             TextEntry::make('order_number'),
-            TextEntry::make('customer.name')->label('Mijoz hisobi')->placeholder('Guest'),
+            TextEntry::make('customer.name')->label('Mijoz hisobi')->placeholder('Mehmon'),
             TextEntry::make('created_at')->dateTime(timezone: 'Asia/Tashkent'),
             TextEntry::make('delivery.recipient_name'), TextEntry::make('delivery.phone'), TextEntry::make('delivery.region'),
             TextEntry::make('delivery.district'), TextEntry::make('delivery.address'),
@@ -82,22 +87,22 @@ class WebOrderResource extends Resource
                 ->visible(fn (Order $record) => $record->payment_condition === OrderPaymentCondition::CashOnDelivery && $record->payment_status === OrderPaymentStatus::Pending)
                 ->state(fn (Order $record) => (string) FulfillOrder::cashDue($record)),
             TextEntry::make('payment_condition')->formatStateUsing(fn ($state) => AdminUi::label($state)),
-            TextEntry::make('payment_status')->formatStateUsing(fn ($state) => $state->name),
-            TextEntry::make('status')->formatStateUsing(fn ($state) => $state->name),
-            TextEntry::make('delivery.status')->formatStateUsing(fn ($state) => $state->name),
+            TextEntry::make('payment_status')->formatStateUsing(fn ($state) => Presentation::status($state)),
+            TextEntry::make('status')->formatStateUsing(fn ($state) => Presentation::status($state)),
+            TextEntry::make('delivery.status')->formatStateUsing(fn ($state) => Presentation::status($state)),
             RepeatableEntry::make('items')->schema([
-                TextEntry::make('product_name'), TextEntry::make('sku'), TextEntry::make('quantity'), TextEntry::make('unit_price')->suffix(' UZS'), TextEntry::make('discount_amount')->suffix(' UZS'), TextEntry::make('total')->suffix(' UZS'),
-                TextEntry::make('reservations.status')->formatStateUsing(fn ($state) => $state->name),
+                TextEntry::make('product_name'), TextEntry::make('sku'), TextEntry::make('quantity'), TextEntry::make('unit_price')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state)), TextEntry::make('discount_amount')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state)), TextEntry::make('total')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state)),
+                TextEntry::make('reservations.status')->formatStateUsing(fn ($state) => Presentation::status($state)),
                 TextEntry::make('reservations.expires_at')->dateTime(timezone: 'Asia/Tashkent'),
             ])->columns(3)->columnSpanFull(),
             RepeatableEntry::make('payments')->label('To‘lovlar')->schema([
                 TextEntry::make('method')->formatStateUsing(fn ($state) => AdminUi::label($state)),
                 TextEntry::make('status')->formatStateUsing(fn ($state) => AdminUi::label($state)),
-                TextEntry::make('amount')->suffix(' UZS'),
+                TextEntry::make('amount')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state)),
             ])->columns(3)->columnSpanFull(),
             RepeatableEntry::make('statusHistories')->schema([
-                TextEntry::make('new_status')->formatStateUsing(fn ($state) => $state->name),
-                TextEntry::make('changer.name')->label('O‘zgartirgan xodim')->placeholder('Checkout'),
+                TextEntry::make('new_status')->formatStateUsing(fn ($state) => Presentation::status($state)),
+                TextEntry::make('changer.name')->label('O‘zgartirgan xodim')->placeholder('Buyurtma berish'),
                 TextEntry::make('created_at')->dateTime(timezone: 'Asia/Tashkent'),
             ])->columns(3)->columnSpanFull(),
         ]);

@@ -65,7 +65,7 @@ final class PostSalesReturn
                 throw $exception;
             }
 
-            throw ValidationException::withMessages(['items' => 'This return request has already been posted.']);
+            throw ValidationException::withMessages(['items' => 'Bu qaytarim avval yozilgan.']);
         }
     }
 
@@ -73,10 +73,10 @@ final class PostSalesReturn
     {
         $order = Order::query()->lockForUpdate()->findOrFail($data['order_id']);
         if (SalesReturn::byUuid($data['uuid'])->exists()) {
-            $this->reject('items', 'This return request has already been posted.');
+            $this->reject('items', 'Bu qaytarim avval yozilgan.');
         }
         if (! self::eligibleOrders()->whereKey($order->id)->exists()) {
-            $this->reject('order_id', 'Choose a dispatched or completed order with units left to return.');
+            $this->reject('order_id', 'Qaytariladigan donalari qolgan jo‘natilgan yoki yakunlangan buyurtmani tanlang.');
         }
 
         $type = SalesReturnType::from((int) $data['type']);
@@ -92,7 +92,7 @@ final class PostSalesReturn
             $prior = $previous->get((int) $line['order_item_id'], collect());
             $received = (int) $line['quantity'];
             if (! $item || $received > $item->quantity - $prior->sum('quantity')) {
-                $this->reject("items.{$key}.quantity", 'The quantity exceeds the unreturned units on the original order line.');
+                $this->reject("items.{$key}.quantity", 'Miqdor qaytarish mumkin bo‘lgan donalardan oshdi.');
             }
 
             $credit = BigDecimal::zero();
@@ -114,7 +114,7 @@ final class PostSalesReturn
 
         $replacementId = isset($data['replacement_variant_id']) ? (int) $data['replacement_variant_id'] : null;
         if ($replacementId !== null && (in_array($replacementId, $variantIds, true) || $quantity > 2147483647)) {
-            $this->reject('replacement_variant_id', 'Choose a different replacement variant and a supported quantity.');
+            $this->reject('replacement_variant_id', 'Boshqa variant va mos miqdorni tanlang.');
         }
 
         if ($replacementId !== null) {
@@ -166,7 +166,7 @@ final class PostSalesReturn
                 $balance = $balances[$id] ??= new Inventory;
                 $old = $balance->quantity ?? 0;
                 if ($old + $received > 4294967295) {
-                    $this->reject('items', 'Restocking would exceed the supported inventory quantity.');
+                    $this->reject('items', 'Omborga qaytarish qoldiq chegarasidan oshadi.');
                 }
 
                 $average = BigDecimal::of($balance->average_cost ?? '0')->multipliedBy($old)
@@ -216,7 +216,7 @@ final class PostSalesReturn
         $variant->load(['productColor.product', 'productColor.color', 'size']);
         $product = $variant->productColor->product;
         if (! $variant->is_active || ! $product->is_active || ! $balance || $balance->available_quantity < $quantity) {
-            $this->reject('replacement_variant_id', 'The replacement variant does not have enough available stock.');
+            $this->reject('replacement_variant_id', 'Almashtiruv varianti uchun mavjud qoldiq yetarli emas.');
         }
 
         $replacement = new Order;

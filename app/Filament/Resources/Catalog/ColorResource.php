@@ -21,6 +21,10 @@ class ColorResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Mahsulotlar';
 
+    protected static ?string $modelLabel = 'rang';
+
+    protected static ?string $pluralModelLabel = 'Ranglar';
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([TextInput::make('name')->label('Nomi')->required()->maxLength(100)->unique(ignoreRecord: true), ColorPicker::make('hex_code')->label('Rang')->regex('/\A#[0-9a-fA-F]{6}\z/')]);

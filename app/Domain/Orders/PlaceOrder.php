@@ -94,7 +94,7 @@ final class PlaceOrder
 
         $provider = Validator::make($input, ['payment_method' => 'sometimes|in:cod,payme,click'])->validate()['payment_method'] ?? 'cod';
         if ($provider !== 'cod' && (! $customer || ! PaymentOrder::enabled($provider))) {
-            throw ValidationException::withMessages(['payment_method' => 'This payment method is unavailable.']);
+            throw ValidationException::withMessages(['payment_method' => 'Bu to‘lov usuli hozir mavjud emas.']);
         }
 
         return DB::transaction(function () use ($token, $contact, $customer, $provider): Order {
@@ -140,7 +140,7 @@ final class PlaceOrder
             $quantity = (int) $line['quantity'];
             if (! $product->is_active || (! $sale && (! $product->is_published || ! $product->category?->is_active)) || ! $variant->is_active ||
                 ! $inventory || $inventory->available_quantity < $quantity) {
-                throw ValidationException::withMessages(["items.{$key}.quantity" => "Insufficient available stock for {$variant->sku}."]);
+                throw ValidationException::withMessages(["items.{$key}.quantity" => "{$variant->sku} uchun sotish mumkin bo‘lgan qoldiq yetarli emas."]);
             }
 
             $price = BigDecimal::of($variant->price_override ?? $product->base_price);
@@ -166,11 +166,11 @@ final class PlaceOrder
         }
 
         if ($subtotal->isGreaterThan('9999999999999999.99')) {
-            throw ValidationException::withMessages(['items' => 'The order total exceeds the supported amount.']);
+            throw ValidationException::withMessages(['items' => 'Buyurtma summasi ruxsat etilgan chegaradan oshdi.']);
         }
         $total = $subtotal->minus($discountTotal);
         if ($provider !== 'cod' && $total->isZero()) {
-            throw ValidationException::withMessages(['payment_method' => 'Use cash on delivery for a zero-total order.']);
+            throw ValidationException::withMessages(['payment_method' => 'Nol summali buyurtma uchun yetkazilganda naqd usulini tanlang.']);
         }
         if ($sale && isset($paymentInput['expected_total']) && ! $total->isEqualTo($paymentInput['expected_total'])) {
             throw ValidationException::withMessages(['expected_total' => 'Narx o‘zgardi. Summani qayta tekshiring.']);

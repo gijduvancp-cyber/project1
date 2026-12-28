@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Filament\Support\AdminUi;
 use App\Models\Payment;
+use App\Support\Presentation;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -30,7 +31,7 @@ class PaymentResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['order', 'transactions:id,payment_id,external_transaction_id']))
             ->columns([TextColumn::make('order.order_number')->label('Buyurtma')->searchable(),
                 AdminUi::badge('method', 'Usul'), AdminUi::badge('status', 'Holat'),
-                TextColumn::make('amount')->label('Summa')->suffix(' UZS')->sortable(),
+                TextColumn::make('amount')->label('Summa')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state))->sortable(),
                 TextColumn::make('paid_at')->label('To‘langan vaqt')->dateTime(timezone: 'Asia/Tashkent')->sortable(),
                 TextColumn::make('transactions.external_transaction_id')->label('Provayder raqami')->limitList(3)])
             ->filters([AdminUi::filter('status', 'Holat', PaymentStatus::class), AdminUi::filter('method', 'Usul', PaymentMethod::class)])

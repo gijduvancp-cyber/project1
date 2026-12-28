@@ -29,6 +29,6 @@ class EditProductColor extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [Action::make('product')->label('Back to product')->url(fn () => ProductResource::getUrl('edit', ['record' => $this->getRecord()->product_id]))];
+        return [Action::make('product')->label('Mahsulotga qaytish')->url(fn () => ProductResource::getUrl('edit', ['record' => $this->getRecord()->product_id]))];
     }
 }

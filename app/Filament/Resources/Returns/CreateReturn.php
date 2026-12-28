@@ -17,7 +17,7 @@ class CreateReturn extends CreateRecord
 
     protected function getCreateFormAction(): Action
     {
-        return parent::getCreateFormAction()->label('Post return or exchange');
+        return parent::getCreateFormAction()->label('Qaytarim yoki almashtiruvni yozish');
     }
 
     protected function handleRecordCreation(array $data): Model

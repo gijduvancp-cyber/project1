@@ -11,6 +11,6 @@ class ListSales extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('Record sale')];
+        return [CreateAction::make()->label('Savdo yozish')];
     }
 }
