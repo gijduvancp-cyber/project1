@@ -18,7 +18,7 @@
 <button type="submit">Xarajatni yozish</button></form></section>
 <section class="panel shift-close"><h2>Tarix</h2>
 @foreach($records as $entry)
-<p>{{ $entry->expense_date->format('d.m.Y') }} · {{ $entry->expenseCategory->name }} · {{ $entry->description }} · {{ $entry->amount }} UZS · {{ $entry->user->name }} · Smena {{ $entry->cashier_session_id ?? '—' }}</p>
+<p>{{ $entry->expense_date->format('d.m.Y') }} · {{ $entry->expenseCategory->name }} · {{ $entry->description }} · {{ \App\Support\Presentation::money($entry->amount) }} · {{ $entry->user->name }} · Smena {{ $entry->cashier_session_id ?? '—' }}</p>
 @endforeach
 @include('pos.pager',['pages'=>$records])
 </section>

@@ -13,7 +13,7 @@
 @if($record)
 <section class="panel shift-close">
 <h2>{{ $record->order->order_number }}</h2>
-<p>{{ $record->uuid }} · Qaytarilgan mahsulot qiymati: {{ $credit }} UZS</p>
+<p>{{ $record->uuid }} · Qaytarilgan mahsulot qiymati: {{ \App\Support\Presentation::money((string) $credit) }}</p>
 @if($record->replacement_order_id)
 <p>Almashtiruv: {{ $record->replacementOrder->order_number }} · Saqlangan yangi narx: {{ $quoted ?? 'mavjud emas' }} UZS</p>
 @endif
@@ -28,7 +28,7 @@
 <input type="hidden" name="action" value="refund"><input type="hidden" name="return_id" value="{{ $record->id }}">
 <input type="hidden" name="request_id" value="{{ old('request_id',(string) \Illuminate\Support\Str::uuid()) }}">
 <label>Asl to‘lov<select name="payment" required>
-@foreach($payments as $payment)<option value="{{ $payment->id }}">#{{ $payment->id }} · {{ \App\Support\Presentation::status($payment->method) }} · {{ $payment->amount }} UZS</option>@endforeach
+@foreach($payments as $payment)<option value="{{ $payment->id }}">#{{ $payment->id }} · {{ \App\Support\Presentation::status($payment->method) }} · {{ \App\Support\Presentation::money($payment->amount) }}</option>@endforeach
 </select></label>
 <label>Qaytarim summasi (UZS)<input name="amount" inputmode="decimal" required></label>
 <label>Tashqi terminal yoki provayder raqami<input name="reference" maxlength="191"></label>
@@ -37,7 +37,7 @@
 <button type="submit" @disabled($payments->isEmpty())>Qaytarimni yozish</button></form>
 @elseif($difference?->isPositive())
 <p>Narx farqi almashtiruvga alohida yoziladi. Asl savdo summasi o‘zgarmaydi.</p>
-<h3>Qo‘shimcha to‘lov: {{ $difference }} UZS</h3>
+<h3>Qo‘shimcha to‘lov: {{ \App\Support\Presentation::money((string) $difference) }}</h3>
 <form method="post" action="{{ route('operations.write','settlements') }}" class="inline">@csrf
 <input type="hidden" name="action" value="collect"><input type="hidden" name="return_id" value="{{ $record->id }}">
 <input type="hidden" name="request_id" value="{{ old('request_id',(string) \Illuminate\Support\Str::uuid()) }}">
@@ -52,7 +52,7 @@
 @endif
 <h3>Qaytarimlar tarixi</h3>
 @forelse($record->refunds as $refund)
-<p>{{ $refund->amount }} UZS · {{ \App\Support\Presentation::status($refund->payment->method) }} · {{ \App\Support\Presentation::status($refund->status) }} · {{ $refund->refunded_at?->copy()->setTimezone('Asia/Tashkent')->format('d.m.Y H:i') ?? '—' }}</p>
+<p>{{ \App\Support\Presentation::money($refund->amount) }} · {{ \App\Support\Presentation::status($refund->payment->method) }} · {{ \App\Support\Presentation::status($refund->status) }} · {{ $refund->refunded_at?->copy()->setTimezone('Asia/Tashkent')->format('d.m.Y H:i') ?? '—' }}</p>
 @empty<p>Qaytarim yo‘q.</p>@endforelse
 </section>
 @elseif($reference)

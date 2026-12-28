@@ -23,7 +23,11 @@
         return deduction >= base ? 0n : base - deduction;
     };
     const name = row => [row.product_name, row.color_name, row.size_name].join(' · ');
-    const uzs = value => decimal(value) + ' UZS';
+    const uzs = value => {
+        const [whole, fraction] = decimal(value).split('.');
+        return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+            + (fraction === '00' ? '' : ',' + fraction.replace(/0$/, '')) + ' UZS';
+    };
     const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     const url = file => new URL('offline/' + file, location.href);
     const time = () => Math.floor(Date.now() / 1000);
@@ -70,8 +74,8 @@
         const receipt = $('provisional');
         receipt.replaceChildren(text('h1', 'ADETTO · VAQTINCHALIK OFLAYN CHEK'), text('p', row.uuid),
             text('p', new Intl.DateTimeFormat('uz-UZ', {timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short'}).format(new Date(row.occurred * 1000))));
-        for (const item of row.display) receipt.append(text('p', item.name + ' × ' + item.quantity + ' · ' + item.total + ' UZS'));
-        receipt.append(text('p', 'Naqd: ' + row.total + ' UZS'), text('p', 'Server tasdiqlamagan. Fiskal chek emas.'));
+        for (const item of row.display) receipt.append(text('p', item.name + ' × ' + item.quantity + ' · ' + uzs(cents(item.total))));
+        receipt.append(text('p', 'Naqd: ' + uzs(cents(row.total))), text('p', 'Server tasdiqlamagan. Fiskal chek emas.'));
         receipt.hidden = false;
         document.body.classList.add('print-provisional');
         window.print();
@@ -114,7 +118,7 @@
             const add = button('Qo‘shish', () => increment(row.id));
             add.disabled = busy || !available || row.remaining <= (cart.get(row.id) || 0);
             li.append(text('span', name(row) + ' · ' + row.sku + ' · Oflayn ajratilgan qoldiq: ' + row.remaining + ' · Asosiy: '
-                + row.unit_price + ' UZS · 1 dona: ' + uzs(lineTotal(row, 1))), add);
+                + uzs(cents(row.unit_price)) + ' · 1 dona: ' + uzs(lineTotal(row, 1))), add);
             $('catalog').append(li);
         }
         $('cart').replaceChildren();
@@ -140,7 +144,7 @@
         const labels = {queued: 'Sinxronlash kutilmoqda', syncing: 'Sinxronlanmoqda', accepted: 'Server qabul qilgan', rejected: 'Rad etilgan — tekshiruv kerak'};
         for (const row of [...queue].reverse()) {
             const li = document.createElement('li');
-            li.append(text('span', '#' + row.sequence + ' · ' + labels[row.state] + ' · ' + row.total + ' UZS'
+            li.append(text('span', '#' + row.sequence + ' · ' + labels[row.state] + ' · ' + uzs(cents(row.total))
                 + (row.error ? ' · ' + row.error : '')));
             if (row.receipt) {
                 const link = text('a', 'Yakuniy savdo cheki');
