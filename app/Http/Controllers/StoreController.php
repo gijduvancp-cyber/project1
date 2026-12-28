@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Orders\OrderPricing;
 use App\Domain\Orders\PlaceOrder;
+use App\Enums\OrderPaymentCondition;
 use App\Models\Cart;
 use App\Models\ProductVariant;
 use Brick\Math\BigDecimal;
@@ -93,7 +94,7 @@ final class StoreController
         abort_if($customer && (! $customer->is_active || ! $customer->hasRole('customer', 'web')), 403);
         $order = $orders->checkout($this->token($request), $request->all(), $customer);
 
-        if ($order->payment_condition === \App\Enums\OrderPaymentCondition::Prepaid) {
+        if ($order->payment_condition === OrderPaymentCondition::Prepaid) {
             return redirect()->route('customer.order', $order->order_number);
         }
 

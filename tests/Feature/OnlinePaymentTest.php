@@ -78,6 +78,24 @@ final class OnlinePaymentTest extends TestCase
         self::assertSame(PaymentStatus::Succeeded, $order->payments()->sole()->status);
     }
 
+    public function test_payme_pending_cancellation_is_repeatable_and_statement_includes_it(): void
+    {
+        $order = $this->checkout('payme');
+        $identity = ['id' => str_repeat('b', 24)];
+        $time = now()->getTimestampMs();
+        $this->payme('CreateTransaction', $identity + [
+            'time' => $time, 'account' => ['order_id' => $order->order_number], 'amount' => 1200050,
+        ])->assertJsonPath('result.state', 1);
+
+        $cancel = $this->payme('CancelTransaction', $identity + ['reason' => 4])->assertJsonPath('result.state', -1);
+        $this->payme('CancelTransaction', $identity + ['reason' => 4])->assertExactJson($cancel->json());
+        $this->payme('PerformTransaction', $identity)->assertJsonPath('error.code', -31008);
+        $this->payme('GetStatement', ['from' => $time, 'to' => $time])
+            ->assertJsonFragment(['id' => $identity['id'], 'state' => -1]);
+        self::assertSame(OrderPaymentStatus::Unpaid, $order->fresh()->payment_status);
+        self::assertSame(PaymentStatus::Cancelled, $order->payments()->sole()->status);
+    }
+
     private function click(Order $order, string $phase, array $overrides = [], bool $valid = true)
     {
         $data = $overrides + [

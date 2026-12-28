@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Payments\PaymentOrder;
 use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
@@ -49,7 +50,7 @@ final class PlaceOrder
         ])->validate();
 
         $provider = Validator::make($input, ['payment_method' => 'sometimes|in:cod,payme,click'])->validate()['payment_method'] ?? 'cod';
-        if ($provider !== 'cod' && (! $customer || ! \App\Domain\Payments\PaymentOrder::enabled($provider))) {
+        if ($provider !== 'cod' && (! $customer || ! PaymentOrder::enabled($provider))) {
             throw ValidationException::withMessages(['payment_method' => 'This payment method is unavailable.']);
         }
 

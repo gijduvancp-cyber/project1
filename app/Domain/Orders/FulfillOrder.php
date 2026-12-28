@@ -3,8 +3,8 @@
 namespace App\Domain\Orders;
 
 use App\Enums\DeliveryStatus;
-use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderPaymentCondition;
+use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;

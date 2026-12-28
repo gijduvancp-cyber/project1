@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\StoreController;
 use App\Http\Controllers\StartPaymentController;
+use App\Http\Controllers\StoreController;
 use App\Http\Middleware\CustomerAccount;
 use Illuminate\Support\Facades\Route;
 

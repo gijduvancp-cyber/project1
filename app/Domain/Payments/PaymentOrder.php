@@ -9,8 +9,8 @@ use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
-use App\Enums\PaymentStatus;
 use App\Enums\PaymentProvider;
+use App\Enums\PaymentStatus;
 use App\Enums\PaymentTransactionStatus;
 use App\Enums\StockReservationStatus;
 use App\Models\Order;
@@ -35,8 +35,7 @@ final class PaymentOrder
             return null;
         }
 
-        if (! $order->items()->exists() || $order->items()->whereDoesntHave('reservations', fn ($query) =>
-            $query->where('status', StockReservationStatus::Active)->where('expires_at', '>', now('UTC')))->exists()) {
+        if (! $order->items()->exists() || $order->items()->whereDoesntHave('reservations', fn ($query) => $query->where('status', StockReservationStatus::Active)->where('expires_at', '>', now('UTC')))->exists()) {
             return null;
         }
 
