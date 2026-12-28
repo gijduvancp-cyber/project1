@@ -1,29 +1,26 @@
 @extends('store.layout')
-@section('title', 'Catalog')
+@section('title', 'Katalog')
 @section('content')
-<h1>Shop the catalog</h1>
-<div class="grid">
-    @forelse ($variants as $variant)
-        <article>
-            @if ($image = $variant->productColor->images->first())
-                <img src="{{ Storage::disk(config('catalog.image_disk'))->url($image->path) }}" alt="{{ $image->alt_text ?? '' }}" loading="lazy">
-            @endif
-            <h2>{{ $variant->productColor->product->name }}</h2>
-            <p>{{ $variant->productColor->color->name }} · {{ $variant->size->name }}</p>
-            <p>{{ $variant->effective_base_price }} UZS base price</p>
-            <form method="post" action="{{ route('store.cart.update') }}">
-                @csrf
-                <input type="hidden" name="variant" value="{{ $variant->id }}">
-                <label>Quantity <input type="number" name="quantity" min="1" max="{{ $variant->inventory->available_quantity }}" value="1" required></label>
-                <button>Add to cart</button>
-            </form>
-        </article>
-    @empty
-        <p>There are no available variants right now.</p>
-    @endforelse
-</div>
-<p class="row">
-    @if ($variants->previousPageUrl()) <a href="{{ $variants->previousPageUrl() }}">Previous page</a> @endif
-    @if ($variants->nextPageUrl()) <a href="{{ $variants->nextPageUrl() }}">Next page</a> @endif
-</p>
+<p class="breadcrumb"><a href="{{ route('store.home') }}">Bosh sahifa</a> / Katalog</p>
+<h1>{{ filled($filters['q'] ?? null) ? 'Qidiruv natijalari' : ($facets['category'][1][$filters['category'] ?? 0] ?? (!empty($filters['sale']) ? 'Chegirmalar' : 'Katalog')) }}</h1>
+<div class="catalog-layout">
+<details class="filters" open><summary>Filtrlar va tartiblash</summary>
+<form action="{{ route('store.catalog') }}">
+<label>Qidirish<input name="q" maxlength="100" type="search" value="{{ $filters['q'] ?? '' }}"></label>
+@foreach ($facets as $field=>[$label,$options])
+<label>{{ $label }}<select name="{{ $field }}"><option value="">Barchasi</option>@foreach($options as $id=>$name)
+<option value="{{ $id }}" @selected((int) ($filters[$field] ?? 0) === (int) $id)>{{ $name }}</option>
+@endforeach</select></label>
+@endforeach
+<div class="fields"><label>Narxdan<input name="min" inputmode="decimal" value="{{ $filters['min'] ?? '' }}"></label><label>Narxgacha<input name="max" inputmode="decimal" value="{{ $filters['max'] ?? '' }}"></label></div>
+<label class="check"><input type="checkbox" name="stock" value="1" @checked(!empty($filters['stock']))> Mavjud mahsulotlar</label>
+<label class="check"><input type="checkbox" name="sale" value="1" @checked(!empty($filters['sale']))> Chegirmalar</label>
+<label>Tartiblash<select name="sort"><option value="new">Eng yangi</option><option value="low" @selected(($filters['sort'] ?? '')==='low')>Arzonidan</option><option value="high" @selected(($filters['sort'] ?? '')==='high')>Qimmatidan</option></select></label>
+<button>Qo‘llash</button> <a href="{{ route('store.catalog') }}">Tozalash</a>
+</form></details>
+<div><p class="muted">{{ $products->total() }} ta mahsulot</p>
+<div class="chips">@foreach($filters as $key=>$value) @if(filled($value) && $key !== 'sort') <a href="{{ route('store.catalog', \Illuminate\Support\Arr::except($filters,$key)) }}" aria-label="Filtrni olib tashlash">{{ $facets[$key][1][$value] ?? (['sale'=>'Chegirma','stock'=>'Mavjud'][$key] ?? $value) }} ×</a> @endif @endforeach</div>
+<div class="product-grid">@forelse ($products as $product) @include('store.card') @empty <p class="empty">Mahsulot topilmadi.</p> @endforelse</div>
+@include('store.pager',['pages'=>$products])
+</div></div>
 @endsection

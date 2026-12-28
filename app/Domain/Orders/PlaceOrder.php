@@ -81,7 +81,7 @@ final class PlaceOrder
         $ids = ProductVariant::whereKey(array_column($lines, 'product_variant_id'))
             ->join('product_colors', 'product_colors.id', '=', 'product_variants.product_color_id')
             ->pluck('product_colors.product_id')->unique()->sort();
-        $products = Product::whereKey($ids->all())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $products = Product::whereKey($ids->all())->orderBy('id')->lockForUpdate()->with('category')->get()->keyBy('id');
         $now = now('UTC');
         $prepared = [];
         $subtotal = BigDecimal::zero();
@@ -95,7 +95,7 @@ final class PlaceOrder
                 $this->expiry->releaseLocked($inventory);
             }
             $quantity = (int) $line['quantity'];
-            if (! $product->is_active || (! $sale && ! $product->is_published) || ! $variant->is_active ||
+            if (! $product->is_active || (! $sale && (! $product->is_published || ! $product->category?->is_active)) || ! $variant->is_active ||
                 ! $inventory || $inventory->available_quantity < $quantity) {
                 throw ValidationException::withMessages(["items.{$key}.quantity" => "Insufficient available stock for {$variant->sku}."]);
             }

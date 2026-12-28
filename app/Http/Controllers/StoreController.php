@@ -18,23 +18,13 @@ use Illuminate\View\View;
 
 final class StoreController
 {
-    public function catalog(Request $request): View
-    {
-        $this->token($request);
-        $variants = ProductVariant::active()->inStock()
-            ->whereHas('productColor.product', fn ($query) => $query->active()->published())
-            ->with(['productColor.product', 'productColor.color', 'size', 'inventory',
-                'productColor.images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id'),
-            ])
-            ->orderBy('id')->paginate(24);
-
-        return view('store.catalog', compact('variants'));
-    }
-
     public function cart(Request $request): View
     {
         $cart = Cart::where('session_token', $this->token($request))->first();
         $items = $cart?->items()->with([
+            'productVariant.inventory',
+            'productVariant.productColor.product.category',
+            'productVariant.productColor.images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order')->limit(1),
             'productVariant.productColor.product.discounts' => fn ($query) => $query->currentlyActive()->orderByDesc('starts_at')->orderByDesc('id'),
             'productVariant.productColor.color',
             'productVariant.size',
@@ -70,7 +60,7 @@ final class StoreController
             }
 
             $variant = ProductVariant::active()->inStock()
-                ->whereHas('productColor.product', fn ($query) => $query->active()->published())
+                ->whereHas('productColor.product', fn ($query) => $query->active()->published()->whereHas('category', fn ($category) => $category->where('is_active', true)))
                 ->with('inventory')->find($data['variant']);
 
             if (! $variant || $variant->inventory->available_quantity < (int) $data['quantity']) {
@@ -84,6 +74,13 @@ final class StoreController
             ($item ?? $cart->items()->make(['product_variant_id' => $variant->id]))
                 ->forceFill(['quantity' => $data['quantity']])->save();
         }, 3);
+
+        if ($request->input('from_product') === '1') {
+            $variant = ProductVariant::with('productColor.product')->findOrFail($data['variant']);
+
+            return redirect()->route('store.product', ['slug' => $variant->productColor->product->slug, 'variant' => $variant->id, 'color' => $variant->product_color_id])
+                ->with('store_status', 'Mahsulot savatga qo‘shildi.');
+        }
 
         return redirect()->route('store.cart');
     }
@@ -101,6 +98,7 @@ final class StoreController
         return redirect()->route('store.cart')->with('order_confirmation', [
             'number' => $order->order_number,
             'total' => $order->total,
+            'items' => $order->items()->get(['product_name', 'color_name', 'size_name', 'quantity'])->toArray(),
         ]);
     }
 

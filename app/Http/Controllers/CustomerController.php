@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrderPaymentCondition;
+use App\Enums\OrderPaymentStatus;
+use App\Enums\OrderStatus;
+use App\Enums\StockReservationStatus;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -47,7 +51,7 @@ final class CustomerController
         Auth::guard('customer')->login($customer);
         $request->session()->regenerate();
 
-        return redirect()->route('customer.account');
+        return redirect()->route($request->input('next') === 'cart' ? 'store.cart' : 'customer.account');
     }
 
     public function login(Request $request): RedirectResponse
@@ -68,7 +72,7 @@ final class CustomerController
 
         $request->session()->regenerate();
 
-        return redirect()->route('customer.account');
+        return redirect()->route($request->input('next') === 'cart' ? 'store.cart' : 'customer.account');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -90,9 +94,15 @@ final class CustomerController
     public function order(string $number): View
     {
         $order = Order::whereBelongsTo(Auth::guard('customer')->user(), 'customer')
-            ->where('order_number', $number)->with(['items', 'delivery', 'payments'])->firstOrFail();
+            ->where('order_number', $number)->with(['items.reservations', 'delivery', 'payments', 'statusHistories'])->firstOrFail();
 
-        return view('store.order', compact('order'));
+        $pendingOnline = $order->payment_condition === OrderPaymentCondition::Prepaid
+            && $order->payment_status === OrderPaymentStatus::Pending
+            && $order->status !== OrderStatus::Cancelled;
+        $canPay = $pendingOnline && $order->items->isNotEmpty() && $order->items->every(fn ($item) => $item->reservations->contains(fn ($reservation) => $reservation->status === StockReservationStatus::Active && $reservation->expires_at->isFuture()));
+        $expiredPayment = $pendingOnline && ! $canPay;
+
+        return view('store.order', compact('order', 'canPay', 'expiredPayment'));
     }
 
     private function normalizePhone(Request $request): void
