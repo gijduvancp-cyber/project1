@@ -35,6 +35,15 @@ final class FulfillOrder
         };
     }
 
+    public static function cashDue(Order $order): BigDecimal
+    {
+        $credit = ReturnItem::where('order_id', $order->id)
+            ->whereHas('salesReturn', fn ($query) => $query->where('status', SalesReturnStatus::Completed))
+            ->sum('refund_amount');
+
+        return BigDecimal::of($order->total)->minus($credit);
+    }
+
     public function transition(User $actor, Order $record, OrderStatus $target): void
     {
         DB::transaction(function () use ($actor, $record, $target): void {
@@ -76,8 +85,7 @@ final class FulfillOrder
 
                 $returns = ReturnItem::where('order_id', $order->id)
                     ->whereHas('salesReturn', fn ($query) => $query->where('status', SalesReturnStatus::Completed))->get();
-                $credit = $returns->reduce(fn (BigDecimal $sum, ReturnItem $line) => $sum->plus($line->refund_amount), BigDecimal::zero());
-                $due = BigDecimal::of($order->total)->minus($credit);
+                $due = self::cashDue($order);
                 if ($due->isGreaterThan(0)) {
                     (new Payment)->forceFill([
                         'order_id' => $order->id,
