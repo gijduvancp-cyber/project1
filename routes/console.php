@@ -1,10 +1,12 @@
 <?php
 
+use App\Domain\Orders\ReservationExpiry;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Permission;
@@ -60,3 +62,9 @@ Artisan::command('project1:create-admin', function () {
 
     return 0;
 })->purpose('Create the first real administrator interactively after database setup');
+
+Artisan::command('project1:expire-reservations', function (): void {
+    app(ReservationExpiry::class)->run();
+})->purpose('Release expired stock reservations');
+
+Schedule::command('project1:expire-reservations')->everyMinute()->withoutOverlapping();
