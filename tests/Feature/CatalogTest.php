@@ -1,0 +1,147 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Catalog\CatalogWriter;
+use App\Filament\Resources\Catalog\CreateProduct;
+use App\Filament\Resources\Catalog\EditProduct;
+use App\Models\Category;
+use App\Models\Inventory;
+use App\Models\Product;
+use App\Models\ProductColor;
+use App\Models\ProductDiscount;
+use App\Models\ProductImage;
+use App\Models\ProductVariant;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class CatalogTest extends TestCase
+{
+    private function signIn(string $role): User
+    {
+        $user = User::factory()->create(['password' => 'Example-Catalog-Password-1!']);
+        $user->assignRole($role);
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        return $user;
+    }
+
+    public function test_manager_can_open_resources_and_create_unbranded_product(): void
+    {
+        $this->signIn('manager');
+        foreach (['categories', 'brands', 'products'] as $resource) {
+            $this->get('/admin/catalog/'.$resource)->assertOk();
+        }
+
+        $category = Category::factory()->create();
+        $form = Livewire::test(CreateProduct::class)->fillForm([
+            'name' => 'Catalog test product',
+            'slug' => 'catalog-test-product',
+            'article' => 'CATALOG-TEST',
+            'base_price' => '123.45',
+            'category_id' => 99999999,
+            'brand_id' => null,
+        ]);
+        $form->call('create')->assertHasFormErrors(['category_id']);
+        $form->fillForm(['category_id' => $category->id])->call('create')->assertHasNoFormErrors();
+
+        $product = Product::where('article', 'CATALOG-TEST')->firstOrFail();
+        self::assertNull($product->brand_id);
+        self::assertSame('123.45', $product->base_price);
+        $this->get('/admin/catalog/products/'.$product->id.'/edit')->assertOk();
+        $color = ProductColor::factory()->for($product)->create();
+        $this->get('/admin/catalog/product-colors/'.$color->id.'/edit')->assertOk();
+        Livewire::test(EditProduct::class, ['record' => $product->id])->assertOk();
+    }
+
+    public function test_accountant_cannot_manage_catalog(): void
+    {
+        $user = $this->signIn('accountant');
+        $product = Product::factory()->create();
+        $this->get('/admin/catalog/products/create')->assertForbidden();
+        $this->get('/admin/catalog/products/'.$product->id.'/edit')->assertForbidden();
+        self::assertFalse($user->can('delete', $product));
+        self::assertFalse($user->can('delete', new ProductImage));
+    }
+
+    public function test_category_cycles_are_rejected(): void
+    {
+        $parent = Category::factory()->create();
+        $child = Category::factory()->create(['parent_id' => $parent->id]);
+        $this->rejects('parent_id', fn () => app(CatalogWriter::class)->save($parent, ['parent_id' => $child->id]));
+        self::assertNull($parent->fresh()->parent_id);
+    }
+
+    public function test_color_size_and_identifier_duplicates_return_field_errors(): void
+    {
+        $variant = ProductVariant::factory()->create();
+        $color = $variant->productColor;
+        $writer = app(CatalogWriter::class);
+        $this->rejects('color_id', fn () => $writer->save(new ProductColor, $color->only('product_id', 'color_id')));
+        foreach (['size_id', 'sku', 'barcode'] as $field) {
+            $other = ProductVariant::factory()->make(['product_color_id' => $color->id]);
+            $this->rejects($field, fn () => $writer->save($other, [$field => $variant->$field]));
+        }
+        self::assertSame($color->product->base_price, $variant->effective_base_price);
+        $writer->save($variant, ['price_override' => '0.00']);
+        self::assertSame('0.00', $variant->effective_base_price);
+    }
+
+    public function test_schedule_enforces_half_open_ranges_and_exact_price_limits(): void
+    {
+        $product = Product::factory()->create(['base_price' => '100.01']);
+        ProductVariant::factory()->create([
+            'product_color_id' => ProductColor::factory()->for($product)->create()->id,
+            'price_override' => '50.01',
+        ]);
+        $writer = app(CatalogWriter::class);
+        $data = ['product_id' => $product->id, 'type' => 1, 'value' => '100.00',
+            'starts_at' => '2030-01-01 00:00:00', 'ends_at' => '2030-01-02 00:00:00', 'is_active' => true];
+        $writer->save(new ProductDiscount, $data);
+        $this->rejects('starts_at', fn () => $writer->save(new ProductDiscount, $data));
+        $this->rejects('ends_at', fn () => $writer->save(new ProductDiscount, [...$data, 'ends_at' => $data['starts_at']]));
+        $this->rejects('value', fn () => $writer->save(new ProductDiscount, [...$data, 'value' => '100.01']));
+        $this->rejects('value', fn () => $writer->save(new ProductDiscount, [...$data, 'type' => 2, 'value' => '50.02', 'is_active' => false]));
+        $writer->save(new ProductDiscount, [...$data, 'is_active' => false]);
+        $writer->save(new ProductDiscount, [...$data, 'type' => 2, 'value' => '50.01', 'starts_at' => $data['ends_at'], 'ends_at' => null]);
+        self::assertSame(3, $product->discounts()->count());
+    }
+
+    public function test_images_store_paths_and_primary_selection_is_unique(): void
+    {
+        Storage::fake(config('catalog.image_disk'));
+        $color = ProductColor::factory()->create();
+        $writer = app(CatalogWriter::class);
+        foreach (['first', 'second'] as $name) {
+            $path = 'catalog/colors/'.$name.'.png';
+            Storage::disk(config('catalog.image_disk'))->put($path, 'test file');
+            $writer->save(new ProductImage, ['product_color_id' => $color->id, 'path' => $path, 'is_primary' => true]);
+        }
+        self::assertSame('catalog/colors/second.png', $color->images()->where('is_primary', true)->sole()->path);
+        self::assertSame(2, $color->images()->count());
+    }
+
+    public function test_catalog_never_offers_deletion_of_stocked_variants_or_colors(): void
+    {
+        $user = $this->signIn('manager');
+        $variant = ProductVariant::factory()->create();
+        Inventory::factory()->create(['product_variant_id' => $variant->id]);
+        self::assertFalse($user->can('delete', $variant));
+        self::assertFalse($user->can('delete', $variant->productColor));
+    }
+
+    private function rejects(string $field, callable $write): void
+    {
+        try {
+            $write();
+            self::fail('Expected a validation error for '.$field);
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey($field, $exception->errors());
+        }
+    }
+}
