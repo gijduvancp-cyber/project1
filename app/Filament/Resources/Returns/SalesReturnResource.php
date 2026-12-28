@@ -77,21 +77,21 @@ class SalesReturnResource extends Resource
         return $schema->components([
             TextEntry::make('uuid')->label('Qaytarim raqami'),
             TextEntry::make('order.order_number')->label('Dastlabki buyurtma'),
-            TextEntry::make('replacementOrder.order_number')->label('Almashtiruv buyurtmasi')->placeholder('None'),
+            TextEntry::make('replacementOrder.order_number')->label(__('ui.fields.replacement_order', locale: 'uz'))->placeholder(__('ui.fields.no_replacement', locale: 'uz')),
             TextEntry::make('type')->formatStateUsing(fn ($state) => Presentation::status($state)),
             TextEntry::make('status')->formatStateUsing(fn ($state) => Presentation::status($state)),
             TextEntry::make('processor.name')->label('Rasmiylashtirgan xodim'),
             TextEntry::make('processed_at')->dateTime(timezone: 'Asia/Tashkent'),
-            TextEntry::make('reason'),
+            TextEntry::make('reason')->label(__('ui.fields.reason', locale: 'uz')),
             TextEntry::make('total_amount')->label('Olinmagan naqd to‘lov chegirmasi'),
             RepeatableEntry::make('items')->schema([
                 TextEntry::make('orderItem.sku')->label('Qaytarilgan SKU'),
-                TextEntry::make('quantity'),
-                TextEntry::make('condition')->formatStateUsing(fn ($state) => Presentation::status($state)),
-                TextEntry::make('restock')->formatStateUsing(fn ($state) => $state ? 'Omborga qaytarildi' : 'Sotuvga qaytarilmadi'),
+                TextEntry::make('quantity')->label(__('ui.fields.quantity', locale: 'uz')),
+                TextEntry::make('condition')->label(__('ui.fields.condition', locale: 'uz'))->formatStateUsing(fn ($state) => Presentation::status($state)),
+                TextEntry::make('restock')->label(__('ui.fields.restock', locale: 'uz'))->formatStateUsing(fn ($state) => $state ? 'Omborga qaytarildi' : 'Sotuvga qaytarilmadi'),
             ])->columns(4)->columnSpanFull(),
             RepeatableEntry::make('replacementOrder.items')->label('Almashtiruv mahsulotlari')->schema([
-                TextEntry::make('sku'), TextEntry::make('product_name'), TextEntry::make('quantity'),
+                TextEntry::make('sku'), TextEntry::make('product_name'), TextEntry::make('quantity')->label(__('ui.fields.quantity', locale: 'uz')),
             ])->columns(3)->columnSpanFull(),
         ]);
     }
@@ -100,7 +100,7 @@ class SalesReturnResource extends Resource
     {
         return $table->columns([
             TextColumn::make('order.order_number')->label('Dastlabki buyurtma')->searchable(),
-            TextColumn::make('replacementOrder.order_number')->label('Replacement'),
+            TextColumn::make('replacementOrder.order_number')->label(__('ui.fields.replacement_order', locale: 'uz')),
             TextColumn::make('type')->formatStateUsing(fn ($state) => Presentation::status($state)),
             TextColumn::make('processor.name')->label('Xodim'),
             AdminUi::badge('status', 'Holat'),

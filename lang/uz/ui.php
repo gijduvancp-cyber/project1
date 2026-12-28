@@ -10,6 +10,15 @@ return [
     'pending_refund' => 'Qaytarilishi tasdiqlanmagan',
     'provisional_receipt' => 'Vaqtinchalik oflayn chek',
     'final_receipt' => 'Yakuniy savdo cheki',
+    'fields' => [
+        'email' => 'Elektron pochta',
+        'replacement_order' => 'Almashtiruv buyurtmasi',
+        'no_replacement' => 'Almashtiruv yo‘q',
+        'reason' => 'Sabab',
+        'quantity' => 'Miqdor',
+        'condition' => 'Mahsulot holati',
+        'restock' => 'Omborga qaytarish',
+    ],
     'labels' => [
         'Pending' => 'Kutilmoqda', 'Confirmed' => 'Tasdiqlangan', 'Processing' => 'Tayyorlanmoqda',
         'Shipped' => 'Jo‘natilgan', 'Completed' => 'Yakunlangan', 'Cancelled' => 'Bekor qilingan',

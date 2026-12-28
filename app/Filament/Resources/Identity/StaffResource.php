@@ -34,7 +34,7 @@ class StaffResource extends Resource
     {
         return $table
 
-            ->columns([TextColumn::make('name')->label('Ism')->searchable()->sortable(), TextColumn::make('email')->label('Email')->searchable(),
+            ->columns([TextColumn::make('name')->label('Ism')->searchable()->sortable(), TextColumn::make('email')->label(__('ui.fields.email', locale: 'uz'))->searchable(),
                 IconColumn::make('is_active')->label('Faol')->boolean(), TextColumn::make('roles.name')->label('Rollar')->badge()])
 
             ->defaultSort('id', 'desc');
