@@ -3,6 +3,8 @@
 namespace App\Domain\Orders;
 
 use App\Domain\Payments\PaymentOrder;
+use App\Domain\Pos\PosAccess;
+use App\Domain\Pos\Shifts;
 use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
@@ -12,6 +14,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\StockMovementType;
 use App\Enums\StockReservationStatus;
 use App\Models\Cart;
+use App\Models\CashierSession;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
@@ -20,8 +23,8 @@ use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\User;
 use Brick\Math\BigDecimal;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -32,11 +35,51 @@ final class PlaceOrder
 
     public function sell(User $actor, array $input): Order
     {
-        Gate::forUser($actor)->authorize('create', Order::class);
-        $input = Validator::make($input, ['method' => 'required|integer|in:1,2'])->validate() + $input;
+        abort_unless(PosAccess::sell($actor), 403);
+        $data = Validator::make($input, [
+            'method' => 'required|integer|in:1,2',
+            'request_id' => 'required|uuid',
+            'shift_id' => 'required|integer|min:1',
+            'expected_total' => ['required_if:method,2', 'nullable', 'regex:'.Shifts::MONEY],
+            'tender' => ['nullable', 'regex:'.Shifts::MONEY],
+            'card_collected' => 'required_if:method,2|accepted_if:method,2',
+        ])->validate();
         $lines = $this->validateLines($input['items'] ?? []);
+        $method = PaymentMethod::from((int) $data['method']);
 
-        return DB::transaction(fn () => $this->place($lines, $actor, PaymentMethod::from((int) $input['method'])), 3);
+        try {
+            return DB::transaction(function () use ($actor, $lines, $method, $data): Order {
+                // Serialize submissions by cashier, including replays after a shift closes.
+                User::lockForUpdate()->findOrFail($actor->id);
+                $existing = Order::byUuid($data['request_id'])->lockForUpdate()->first();
+                if ($existing) {
+                    $stored = $existing->items()->pluck('quantity', 'product_variant_id')->map(fn ($value) => (int) $value)->sortKeys()->all();
+                    $requested = collect($lines)->mapWithKeys(fn ($line) => [(int) $line['product_variant_id'] => (int) $line['quantity']])->sortKeys()->all();
+                    if ($existing->source !== OrderSource::Pos || $existing->created_by !== $actor->id
+                        || $existing->cashier_session_id !== (int) $data['shift_id'] || $stored !== $requested
+                        || ($existing->payments()->exists() && ! $existing->payments()->where('method', $method)->exists())
+                        || (isset($data['expected_total']) && ! BigDecimal::of($existing->total)->isEqualTo($data['expected_total']))) {
+                        throw ValidationException::withMessages(['request_id' => 'Bu so‘rov raqami boshqa savdoga tegishli.']);
+                    }
+
+                    return $existing;
+                }
+
+                $shift = $actor->cashierSessions()->open()->lockForUpdate()->find($data['shift_id']);
+                if (! $shift || ! $shift->cashRegister()->where('is_active', true)->exists()
+                    || ! $shift->posDevice()->where('is_active', true)->exists()) {
+                    throw ValidationException::withMessages(['shift_id' => 'Faol kassada o‘z smenangizni oching.']);
+                }
+
+                return $this->place($lines, $actor, $method, shift: $shift, paymentInput: $data);
+            }, 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            if (! str_contains($exception->getMessage(), 'uq_order_uuid')) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['request_id' => 'Bu so‘rov raqami ishlatilgan.']);
+        }
     }
 
     public function checkout(string $token, array $input, ?User $customer = null): Order
@@ -74,7 +117,7 @@ final class PlaceOrder
         ])->validate()['items'];
     }
 
-    private function place(array $lines, ?User $actor, ?PaymentMethod $method, ?User $customer = null, string $provider = 'cod'): Order
+    private function place(array $lines, ?User $actor, ?PaymentMethod $method, ?User $customer = null, string $provider = 'cod', ?CashierSession $shift = null, array $paymentInput = []): Order
     {
         $sale = $actor !== null;
         // Catalog writers lock products before editing prices and variants.
@@ -129,9 +172,17 @@ final class PlaceOrder
         if ($provider !== 'cod' && $total->isZero()) {
             throw ValidationException::withMessages(['payment_method' => 'Use cash on delivery for a zero-total order.']);
         }
+        if ($sale && isset($paymentInput['expected_total']) && ! $total->isEqualTo($paymentInput['expected_total'])) {
+            throw ValidationException::withMessages(['expected_total' => 'Narx o‘zgardi. Summani qayta tekshiring.']);
+        }
+        if ($method === PaymentMethod::Cash && isset($paymentInput['tender']) && $total->isGreaterThan($paymentInput['tender'])) {
+            throw ValidationException::withMessages(['tender' => 'Olingan naqd pul yetarli emas.']);
+        }
         $status = $sale ? OrderStatus::Completed : OrderStatus::Pending;
         $order = new Order;
         $order->forceFill([
+            'uuid' => $paymentInput['request_id'] ?? null,
+            'cashier_session_id' => $shift?->id,
             'order_number' => 'ORD-'.Str::ulid(),
             'customer_id' => $customer?->id,
             'created_by' => $actor?->id,
@@ -181,6 +232,7 @@ final class PlaceOrder
             $payment->forceFill([
                 'order_id' => $order->id,
                 'method' => $method,
+                'cashier_session_id' => $shift->id,
                 'amount' => (string) $total,
                 'status' => PaymentStatus::Succeeded,
                 'paid_at' => $now,

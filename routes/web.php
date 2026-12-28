@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\PosController;
 use App\Http\Controllers\StartPaymentController;
 use App\Http\Controllers\StoreController;
 use App\Http\Middleware\CustomerAccount;
+use App\Http\Middleware\RequirePosStaff;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'home'])->name('store.home');
@@ -32,4 +34,24 @@ Route::middleware(CustomerAccount::class)->group(function (): void {
     Route::get('/account/orders/{number}', [CustomerController::class, 'order'])->name('customer.order');
     Route::post('/account/orders/{number}/pay/{provider}', StartPaymentController::class)->whereIn('provider', ['payme', 'click'])->middleware('throttle:10,1')->name('customer.payment');
     Route::post('/customer/logout', [CustomerController::class, 'logout'])->name('customer.logout');
+});
+
+Route::prefix('pos')->name('pos.')->group(function (): void {
+    Route::get('/login', fn () => view('pos.login'))->name('login');
+    Route::post('/login', [PosController::class, 'login'])->middleware('throttle:5,1');
+    Route::middleware(RequirePosStaff::class)->group(function (): void {
+        Route::get('/', [PosController::class, 'index'])->name('home');
+        Route::post('/logout', [PosController::class, 'logout'])->name('logout');
+        Route::get('/history', [PosController::class, 'history'])->name('history');
+        Route::post('/registers', [PosController::class, 'provision'])->name('provision');
+        Route::post('/shifts', [PosController::class, 'open'])->name('open');
+        Route::post('/shifts/{id}/close', [PosController::class, 'close'])->whereNumber('id')->name('close');
+        Route::post('/shifts/{id}/movements', [PosController::class, 'movement'])->whereNumber('id')->name('movement');
+        Route::get('/variants', [PosController::class, 'lookup'])->middleware('throttle:240,1')->name('lookup');
+        Route::post('/quote', [PosController::class, 'quote'])->middleware('throttle:240,1')->name('quote');
+        Route::post('/sales', [PosController::class, 'postSale'])->middleware('throttle:60,1')->name('sale');
+        Route::get('/receipts/{number}', [PosController::class, 'receipt'])->name('receipt');
+        Route::get('/labels', [PosController::class, 'labels'])->name('labels');
+        Route::post('/labels', [PosController::class, 'printLabels'])->name('print-labels');
+    });
 });
