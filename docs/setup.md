@@ -53,3 +53,13 @@ Do not run Laravel's default create-users/cache/jobs migrations over this baseli
 ## Verification
 
 GitHub Actions runs PHP syntax checks, MySQL 8.4 bootstrap twice, relational/quantity smoke tests, Composer installation, route listing and asset compilation. The test uses an isolated database and refuses production. Application integration, concurrency, payment provider, offline synchronization, fiscal receipts and security tests remain future implementation work.
+
+## Phase C1 catalog
+
+Use `/admin/catalog/categories`, `/admin/catalog/brands`, and `/admin/catalog/products` with the seeded `products.manage` permission. Edit a product to manage its colors and discounts. Open **Images and variants** on a color to manage its photos, sizes, SKU, barcode, and price overrides. Categories, brands, products, and variants can be deactivated. Brand status uses a namespaced entry in the existing settings table because the brand table has no status column. Products keep their existing brand when it is deactivated. New assignments require an active brand, and products can be unbranded.
+
+Set `CATALOG_IMAGE_DISK` to a publicly readable Laravel disk. The default is `public`; run `php artisan storage:link` for local public storage. Only the path is stored in MySQL. Image removal unlinks the catalog record. File retention and cleanup are managed separately on the disk.
+
+A variant inherits the product base price when its override is blank. Fixed discounts must fit that base price and every override. Percentage discounts must be greater than zero and at most 100, as required by the SQL baseline. Schedules are entered in Asia/Tashkent, stored in UTC, and include the start but exclude the end. An empty end is open ended. Catalog writes lock the parent product before checking competing schedules, and lock the color before changing its primary image. Direct SQL or other writers must follow the same locking protocol because MySQL does not enforce schedule overlap.
+
+Catalog management covers merchandising data. Inventory receipts, stock adjustments, sales, checkout, and POS remain separate phases.
