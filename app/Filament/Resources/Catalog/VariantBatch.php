@@ -3,10 +3,18 @@
 namespace App\Filament\Resources\Catalog;
 
 use App\Domain\Catalog\CatalogWriter;
+use App\Models\Color;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Size;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +24,31 @@ final class VariantBatch
     public static function fields(): array
     {
         return [
+            Actions::make([
+                Action::make('chooseSizes')->label('Rang uchun bir nechta razmer qo‘shish')->schema([
+                    Select::make('color_id')->label('Rang')->options(fn () => Color::orderBy('name')->pluck('name', 'id'))
+                        ->searchable()->required()->exists(Color::class, 'id'),
+                    Select::make('sizes')->label('Razmerlar')->multiple()->options(fn () => Size::orderBy('sort_order')->pluck('name', 'id'))
+                        ->searchable()->required()->maxItems(100),
+                ])->action(function (array $data, Get $get, Set $set): void {
+                    $rows = $get('variant_rows') ?? [];
+                    foreach ($data['sizes'] as $size) {
+                        if (collect($rows)->contains(fn (array $row) => (string) ($row['color_id'] ?? '') === (string) $data['color_id']
+                            && (string) ($row['size_id'] ?? '') === (string) $size)) {
+                            continue;
+                        }
+
+                        $rows[(string) Str::uuid()] = ['color_id' => $data['color_id'], 'size_id' => $size];
+                    }
+                    if (count($rows) > 100) {
+                        Notification::make()->warning()->title('Bir safar uchun ko‘pi bilan 100 ta variant')->send();
+
+                        return;
+                    }
+
+                    $set('variant_rows', $rows);
+                }),
+            ]),
             CatalogFields::money('common_price')->label('Umumiy variant narxi (UZS)'),
             Repeater::make('variant_rows')->label('Rang va razmer kombinatsiyalari')
                 ->helperText('Faqat kerakli kombinatsiyalarni qo‘shing. SKU yoki shtrix-kodni bo‘sh qoldirsangiz, tizim yaratadi.')
