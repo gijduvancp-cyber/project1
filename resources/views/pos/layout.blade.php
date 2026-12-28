@@ -12,6 +12,12 @@
 <a class="brand" href="{{ route('pos.home') }}">@include('store.brand') <span>Kassa</span></a>
 @auth('web')
 <nav aria-label="Kassa navigatsiyasi">
+@if(\App\Domain\Pos\PosAccess::sell(auth('web')->user()))
+<a href="{{ asset('pos/offline.html') }}">Oflayn kassa</a>
+@endif
+@if(\App\Domain\Pos\PosAccess::manage(auth('web')->user()))
+<a href="{{ route('pos.offline.manage') }}">Oflayn ajratmalar</a>
+@endif
 @if(\App\Domain\Pos\PosAccess::sell(auth('web')->user()) || \App\Domain\Pos\PosAccess::manage(auth('web')->user()))
 <a href="{{ route('pos.history') }}">Savdolar va smenalar</a>
 @endif

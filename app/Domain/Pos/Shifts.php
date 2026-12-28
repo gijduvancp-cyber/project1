@@ -2,6 +2,7 @@
 
 namespace App\Domain\Pos;
 
+use App\Domain\Pos\Offline\DeviceState;
 use App\Enums\CashierSessionStatus;
 use App\Enums\CashMovementType;
 use App\Enums\OrderSource;
@@ -55,6 +56,10 @@ final class Shifts
             abort_unless($shift->cashier_id === $actor->id || PosAccess::manage($actor), 403);
             if ($shift->status === CashierSessionStatus::Closed) {
                 return;
+            }
+
+            if (DeviceState::get('lease.'.$shift->pos_device_id)) {
+                throw ValidationException::withMessages(['shift' => 'Oflayn navbatni solishtiring va qurilmani juftlikdan chiqaring.']);
             }
 
             $cash = $shift->payments()->where('method', PaymentMethod::Cash)->where('status', PaymentStatus::Succeeded)

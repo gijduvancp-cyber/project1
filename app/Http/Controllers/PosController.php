@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Orders\OrderPricing;
 use App\Domain\Orders\PlaceOrder;
 use App\Domain\Pos\Code128;
+use App\Domain\Pos\Offline\DeviceState;
 use App\Domain\Pos\PosAccess;
 use App\Domain\Pos\Shifts;
 use App\Enums\OrderSource;
@@ -41,6 +42,13 @@ final class PosController
 
     public function logout(Request $request): RedirectResponse
     {
+        $actor = $this->actor();
+        DB::transaction(function () use ($actor): void {
+            $shift = $actor->cashierSessions()->open()->lockForUpdate()->first();
+            if ($shift && DeviceState::get('lease.'.$shift->pos_device_id)) {
+                throw ValidationException::withMessages(['offline' => 'Chiqishdan oldin oflayn navbatni solishtiring va juftlashni yakunlang.']);
+            }
+        }, 3);
         Auth::guard('web')->logout();
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();

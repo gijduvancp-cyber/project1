@@ -1,0 +1,2 @@
+.offline-list{list-style:none;padding:0;margin:0}.offline-list li{border-bottom:1px solid var(--line);padding:.55rem 0;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.offline-list li span{flex:1 1 12rem}.offline-list li input{width:5rem}#message:not(:empty){background:#e7f3ea;padding:.75rem}#provisional{margin:1rem auto}
+@media print{body.print-provisional > :not(#provisional){display:none!important}body.print-provisional #provisional{display:block!important;margin:0}}
