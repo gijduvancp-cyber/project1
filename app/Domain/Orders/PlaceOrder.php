@@ -38,7 +38,7 @@ final class PlaceOrder
         return DB::transaction(fn () => $this->place($lines, $actor, PaymentMethod::from((int) $input['method'])), 3);
     }
 
-    public function checkout(string $token, array $input): Order
+    public function checkout(string $token, array $input, ?User $customer = null): Order
     {
         $contact = Validator::make($input, [
             'recipient_name' => 'required|string|max:150',
@@ -48,10 +48,10 @@ final class PlaceOrder
             'address' => 'required|string|max:500',
         ])->validate();
 
-        return DB::transaction(function () use ($token, $contact): Order {
+        return DB::transaction(function () use ($token, $contact, $customer): Order {
             $cart = Cart::where('session_token', $token)->lockForUpdate()->first();
             $lines = $this->validateLines($cart?->items()->get(['product_variant_id', 'quantity'])->toArray() ?? []);
-            $order = $this->place($lines, null, null);
+            $order = $this->place($lines, null, null, $customer);
             $order->delivery()->create($contact);
             $cart->items()->delete();
 
@@ -68,7 +68,7 @@ final class PlaceOrder
         ])->validate()['items'];
     }
 
-    private function place(array $lines, ?User $actor, ?PaymentMethod $method): Order
+    private function place(array $lines, ?User $actor, ?PaymentMethod $method, ?User $customer = null): Order
     {
         $sale = $actor !== null;
         // Catalog writers lock products before editing prices and variants.
@@ -124,6 +124,7 @@ final class PlaceOrder
         $order = new Order;
         $order->forceFill([
             'order_number' => 'ORD-'.Str::ulid(),
+            'customer_id' => $customer?->id,
             'created_by' => $actor?->id,
             'source' => $sale ? OrderSource::Pos : OrderSource::Website,
             'status' => $status,

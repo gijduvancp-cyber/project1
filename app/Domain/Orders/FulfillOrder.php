@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Domain\Orders;
+
+use App\Enums\DeliveryStatus;
+use App\Enums\OrderPaymentStatus;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use App\Enums\StockMovementType;
+use App\Enums\StockReservationStatus;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\ProductVariant;
+use App\Models\StockMovement;
+use App\Models\User;
+use Brick\Math\BigDecimal;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+final class FulfillOrder
+{
+    public static function targets(OrderStatus $status): array
+    {
+        return match ($status) {
+            OrderStatus::Pending => [OrderStatus::Confirmed, OrderStatus::Cancelled],
+            OrderStatus::Confirmed => [OrderStatus::Processing, OrderStatus::Cancelled],
+            OrderStatus::Processing => [OrderStatus::Shipped, OrderStatus::Cancelled],
+            OrderStatus::Shipped => [OrderStatus::Completed],
+            default => [],
+        };
+    }
+
+    public function transition(User $actor, Order $record, OrderStatus $target): void
+    {
+        DB::transaction(function () use ($actor, $record, $target): void {
+            $order = Order::query()->lockForUpdate()->findOrFail($record->id);
+            Gate::forUser($actor)->authorize('manageFulfillment', $order);
+            $previous = $order->status;
+
+            if (! in_array($target, self::targets($previous), true)) {
+                $this->reject('This status change is no longer available. Refresh the order.');
+            }
+
+            $delivery = $order->delivery()->lockForUpdate()->first();
+            if (! $delivery) {
+                $this->reject('This order has no delivery details.');
+            }
+
+            if ($target !== OrderStatus::Completed) {
+                $items = $order->items()->orderBy('product_variant_id')->orderBy('id')->get();
+                if ($items->isEmpty() && $target !== OrderStatus::Cancelled) {
+                    $this->reject('This order has no items.');
+                }
+                foreach ($items as $item) {
+                    $this->transitionStock($actor, $item, $target);
+                }
+            }
+
+            $now = now('UTC');
+            $delivery->status = match ($target) {
+                OrderStatus::Confirmed => DeliveryStatus::Pending,
+                OrderStatus::Processing => DeliveryStatus::Preparing,
+                OrderStatus::Shipped => DeliveryStatus::Dispatched,
+                OrderStatus::Completed => DeliveryStatus::Delivered,
+                OrderStatus::Cancelled => DeliveryStatus::Cancelled,
+                default => throw new \LogicException('Unsupported fulfillment status.'),
+            };
+            if ($target === OrderStatus::Completed) {
+                $delivery->delivered_at = $now;
+                $order->payment_status = OrderPaymentStatus::Paid;
+
+                if (BigDecimal::of($order->total)->isGreaterThan(0)) {
+                    (new Payment)->forceFill([
+                        'order_id' => $order->id,
+                        'method' => PaymentMethod::Cash,
+                        'amount' => $order->total,
+                        'status' => PaymentStatus::Succeeded,
+                        'paid_at' => $now,
+                    ])->save();
+                }
+            } elseif ($target === OrderStatus::Cancelled) {
+                $order->payment_status = OrderPaymentStatus::Unpaid;
+            } elseif ($target === OrderStatus::Shipped) {
+                $order->sold_at = $now;
+            }
+
+            $delivery->save();
+            $order->status = $target;
+            $order->save();
+            $order->statusHistories()->create([
+                'old_status' => $previous,
+                'new_status' => $target,
+                'changed_by' => $actor->id,
+            ]);
+        }, 3);
+    }
+
+    private function transitionStock(User $actor, OrderItem $item, OrderStatus $target): void
+    {
+        $variant = ProductVariant::query()->lockForUpdate()->findOrFail($item->product_variant_id);
+        $inventory = $variant->inventory()->lockForUpdate()->first();
+        $reservations = $item->reservations()->where('status', StockReservationStatus::Active)->lockForUpdate()->get();
+        $quantity = $reservations->sum('quantity');
+        $now = now('UTC');
+
+        if ($target !== OrderStatus::Cancelled && (
+            $quantity !== $item->quantity || $reservations->contains(fn ($reservation) => $reservation->expires_at <= $now)
+        )) {
+            $this->reject('The stock reservation is missing or expired. Cancel the order and ask the customer to reorder.');
+        }
+
+        if (! in_array($target, [OrderStatus::Cancelled, OrderStatus::Shipped], true) || $quantity === 0) {
+            return;
+        }
+
+        if (! $inventory || $inventory->reserved_quantity < $quantity) {
+            $this->reject('The stock balance and order reservations need reconciliation.');
+        }
+
+        $inventory->reserved_quantity -= $quantity;
+        if ($target === OrderStatus::Shipped) {
+            $inventory->quantity -= $quantity;
+            $item->unit_cost = $inventory->average_cost;
+            $item->save();
+
+            $movement = new StockMovement;
+            $movement->reference()->associate($item);
+            $movement->forceFill([
+                'product_variant_id' => $variant->id,
+                'type' => StockMovementType::Sale,
+                'quantity_change' => -$quantity,
+                'unit_cost' => $item->unit_cost,
+                'user_id' => $actor->id,
+                'occurred_at' => $now,
+            ])->save();
+        }
+        $inventory->save();
+
+        foreach ($reservations as $reservation) {
+            $reservation->forceFill([
+                'released_at' => $now,
+                'status' => match (true) {
+                    $target === OrderStatus::Shipped => StockReservationStatus::Consumed,
+                    $reservation->expires_at <= $now => StockReservationStatus::Expired,
+                    default => StockReservationStatus::Released,
+                },
+            ])->save();
+        }
+    }
+
+    private function reject(string $message): never
+    {
+        throw ValidationException::withMessages(['status' => $message]);
+    }
+}

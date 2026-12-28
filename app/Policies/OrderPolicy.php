@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderSource;
 use App\Models\Order;
 use App\Models\User;
@@ -22,6 +23,17 @@ class OrderPolicy
     public function create(User $user): bool
     {
         return $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('pos.sell');
+    }
+
+    public function viewFulfillment(User $user): bool
+    {
+        return $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('orders.manage');
+    }
+
+    public function manageFulfillment(User $user, Order $order): bool
+    {
+        return $this->viewFulfillment($user) && $order->source === OrderSource::Website
+            && $order->payment_condition === OrderPaymentCondition::CashOnDelivery;
     }
 
     public function update(): bool
