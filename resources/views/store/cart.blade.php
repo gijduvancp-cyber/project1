@@ -25,7 +25,7 @@
     <section>
         <h2>Delivery and payment</h2>
         <p><strong>Estimated total {{ $estimate }} UZS</strong></p>
-        <p>Pay cash on delivery. Current prices, discounts, and stock are checked when you submit.</p>
+        <p>Current prices, discounts, and stock are checked when you submit. Sign in to pay online.</p>
         <form method="post" action="{{ route('store.checkout') }}">
             @csrf
             <label>Recipient <input name="recipient_name" maxlength="150" value="{{ old('recipient_name') }}" required></label>
@@ -33,6 +33,7 @@
             <label>Region <input name="region" maxlength="100" value="{{ old('region') }}" required></label>
             <label>District <input name="district" maxlength="100" value="{{ old('district') }}" required></label>
             <label>Address <input name="address" maxlength="500" value="{{ old('address') }}" required></label>
+            <label>Payment <select name="payment_method"><option value="cod">Cash on delivery</option>@auth('customer')@if (\App\Domain\Payments\PaymentOrder::enabled('payme'))<option value="payme">Payme</option>@endif @if (\App\Domain\Payments\PaymentOrder::enabled('click'))<option value="click">Click</option>@endif@endauth</select></label>
             <button>Submit order</button>
         </form>
     </section>

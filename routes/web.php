@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\StartPaymentController;
 use App\Http\Controllers\StoreController;
 use App\Http\Middleware\CustomerAccount;
 use Illuminate\Support\Facades\Route;
@@ -17,5 +18,6 @@ Route::post('/customer/login', [CustomerController::class, 'login'])->middleware
 Route::middleware(CustomerAccount::class)->group(function (): void {
     Route::get('/account', [CustomerController::class, 'account'])->name('customer.account');
     Route::get('/account/orders/{number}', [CustomerController::class, 'order'])->name('customer.order');
+    Route::post('/account/orders/{number}/pay/{provider}', StartPaymentController::class)->whereIn('provider', ['payme', 'click'])->middleware('throttle:10,1')->name('customer.payment');
     Route::post('/customer/logout', [CustomerController::class, 'logout'])->name('customer.logout');
 });

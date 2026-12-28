@@ -2,6 +2,7 @@
 
 namespace App\Domain\Orders;
 
+use App\Domain\Payments\PaymentOrder;
 use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
@@ -48,10 +49,15 @@ final class PlaceOrder
             'address' => 'required|string|max:500',
         ])->validate();
 
-        return DB::transaction(function () use ($token, $contact, $customer): Order {
+        $provider = Validator::make($input, ['payment_method' => 'sometimes|in:cod,payme,click'])->validate()['payment_method'] ?? 'cod';
+        if ($provider !== 'cod' && (! $customer || ! PaymentOrder::enabled($provider))) {
+            throw ValidationException::withMessages(['payment_method' => 'This payment method is unavailable.']);
+        }
+
+        return DB::transaction(function () use ($token, $contact, $customer, $provider): Order {
             $cart = Cart::where('session_token', $token)->lockForUpdate()->first();
             $lines = $this->validateLines($cart?->items()->get(['product_variant_id', 'quantity'])->toArray() ?? []);
-            $order = $this->place($lines, null, null, $customer);
+            $order = $this->place($lines, null, null, $customer, $provider);
             $order->delivery()->create($contact);
             $cart->items()->delete();
 
@@ -68,7 +74,7 @@ final class PlaceOrder
         ])->validate()['items'];
     }
 
-    private function place(array $lines, ?User $actor, ?PaymentMethod $method, ?User $customer = null): Order
+    private function place(array $lines, ?User $actor, ?PaymentMethod $method, ?User $customer = null, string $provider = 'cod'): Order
     {
         $sale = $actor !== null;
         // Catalog writers lock products before editing prices and variants.
@@ -120,6 +126,9 @@ final class PlaceOrder
             throw ValidationException::withMessages(['items' => 'The order total exceeds the supported amount.']);
         }
         $total = $subtotal->minus($discountTotal);
+        if ($provider !== 'cod' && $total->isZero()) {
+            throw ValidationException::withMessages(['payment_method' => 'Use cash on delivery for a zero-total order.']);
+        }
         $status = $sale ? OrderStatus::Completed : OrderStatus::Pending;
         $order = new Order;
         $order->forceFill([
@@ -128,7 +137,7 @@ final class PlaceOrder
             'created_by' => $actor?->id,
             'source' => $sale ? OrderSource::Pos : OrderSource::Website,
             'status' => $status,
-            'payment_condition' => $sale ? OrderPaymentCondition::InStore : OrderPaymentCondition::CashOnDelivery,
+            'payment_condition' => $sale ? OrderPaymentCondition::InStore : ($provider === 'cod' ? OrderPaymentCondition::CashOnDelivery : OrderPaymentCondition::Prepaid),
             'payment_status' => $sale ? OrderPaymentStatus::Paid : OrderPaymentStatus::Pending,
             'subtotal' => (string) $subtotal,
             'discount_total' => (string) $discountTotal,
@@ -138,7 +147,7 @@ final class PlaceOrder
         ])->save();
         $order->statusHistories()->create(['new_status' => $status, 'changed_by' => $actor?->id]);
 
-        $ttl = $sale ? 0 : max(1, (int) (Setting::where('key', 'inventory.reservation.cod_minutes')->value('value') ?? 60));
+        $ttl = $sale ? 0 : ($provider === 'cod' ? max(1, (int) (Setting::where('key', 'inventory.reservation.cod_minutes')->value('value') ?? 60)) : 720);
         foreach ($prepared as $index => [$inventory, $line]) {
             $item = $order->items()->make();
             $item->forceFill($line + ['line_number' => $index + 1])->save();
@@ -175,6 +184,15 @@ final class PlaceOrder
                 'amount' => (string) $total,
                 'status' => PaymentStatus::Succeeded,
                 'paid_at' => $now,
+            ])->save();
+        }
+
+        if (! $sale && $provider !== 'cod' && $total->isGreaterThan(0)) {
+            (new Payment)->forceFill([
+                'order_id' => $order->id,
+                'method' => $provider === 'payme' ? PaymentMethod::Payme : PaymentMethod::Click,
+                'amount' => (string) $total,
+                'status' => PaymentStatus::Pending,
             ])->save();
         }
 
