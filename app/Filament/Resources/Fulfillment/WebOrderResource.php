@@ -81,7 +81,7 @@ class WebOrderResource extends Resource
             TextEntry::make('cash_due')->label('Yetkazilganda olinadigan naqd')
                 ->visible(fn (Order $record) => $record->payment_condition === OrderPaymentCondition::CashOnDelivery && $record->payment_status === OrderPaymentStatus::Pending)
                 ->state(fn (Order $record) => (string) FulfillOrder::cashDue($record)),
-            TextEntry::make('payment_condition')->formatStateUsing(AdminUi::label(...)),
+            TextEntry::make('payment_condition')->formatStateUsing(fn ($state) => AdminUi::label($state)),
             TextEntry::make('payment_status')->formatStateUsing(fn ($state) => $state->name),
             TextEntry::make('status')->formatStateUsing(fn ($state) => $state->name),
             TextEntry::make('delivery.status')->formatStateUsing(fn ($state) => $state->name),
@@ -91,8 +91,8 @@ class WebOrderResource extends Resource
                 TextEntry::make('reservations.expires_at')->dateTime(timezone: 'Asia/Tashkent'),
             ])->columns(3)->columnSpanFull(),
             RepeatableEntry::make('payments')->label('To‘lovlar')->schema([
-                TextEntry::make('method')->formatStateUsing(AdminUi::label(...)),
-                TextEntry::make('status')->formatStateUsing(AdminUi::label(...)),
+                TextEntry::make('method')->formatStateUsing(fn ($state) => AdminUi::label($state)),
+                TextEntry::make('status')->formatStateUsing(fn ($state) => AdminUi::label($state)),
                 TextEntry::make('amount')->suffix(' UZS'),
             ])->columns(3)->columnSpanFull(),
             RepeatableEntry::make('statusHistories')->schema([

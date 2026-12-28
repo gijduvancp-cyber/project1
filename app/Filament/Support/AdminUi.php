@@ -30,7 +30,7 @@ final class AdminUi
 
     public static function badge(string $field, string $label): TextColumn
     {
-        return TextColumn::make($field)->label($label)->badge()->formatStateUsing(self::label(...))
+        return TextColumn::make($field)->label($label)->badge()->formatStateUsing(fn ($state) => self::label($state))
             ->color(fn (\UnitEnum $state): string => match ($state->name) {
                 'Paid', 'Succeeded', 'Completed', 'Posted', 'Confirmed' => 'success',
                 'Cancelled', 'Failed', 'Returned' => 'danger',
