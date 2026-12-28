@@ -33,7 +33,7 @@ class OrderPolicy
     public function manageFulfillment(User $user, Order $order): bool
     {
         return $this->viewFulfillment($user) && $order->source === OrderSource::Website
-            && $order->payment_condition === OrderPaymentCondition::CashOnDelivery;
+            && in_array($order->payment_condition, [OrderPaymentCondition::CashOnDelivery, OrderPaymentCondition::Prepaid], true);
     }
 
     public function update(): bool

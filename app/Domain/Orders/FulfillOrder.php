@@ -4,6 +4,7 @@ namespace App\Domain\Orders;
 
 use App\Enums\DeliveryStatus;
 use App\Enums\OrderPaymentStatus;
+use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -37,6 +38,10 @@ final class FulfillOrder
 
     public static function cashDue(Order $order): BigDecimal
     {
+        if ($order->payment_condition === OrderPaymentCondition::Prepaid) {
+            return BigDecimal::zero()->toScale(2);
+        }
+
         $credit = ReturnItem::where('order_id', $order->id)
             ->whereHas('salesReturn', fn ($query) => $query->where('status', SalesReturnStatus::Completed))
             ->sum('refund_amount');
@@ -53,6 +58,21 @@ final class FulfillOrder
 
             if (! in_array($target, self::targets($previous), true)) {
                 $this->reject('This status change is no longer available. Refresh the order.');
+            }
+
+            $prepaid = $order->payment_condition === OrderPaymentCondition::Prepaid;
+            if ($prepaid) {
+                $paid = $order->payment_status === OrderPaymentStatus::Paid;
+                if ($target === OrderStatus::Cancelled ? $paid : ! $paid) {
+                    $this->reject('This transition is unavailable for the current online payment status.');
+                }
+                if ($target === OrderStatus::Cancelled && $order->payments()->pending()->whereHas('transactions')->exists()
+                    && $order->items()->whereHas('reservations', fn ($query) => $query->active())->exists()) {
+                    $this->reject('An online transaction is pending. Reconcile it with the provider before cancelling.');
+                }
+                if ($target === OrderStatus::Cancelled) {
+                    $order->payments()->pending()->update(['status' => PaymentStatus::Cancelled]);
+                }
             }
 
             $delivery = $order->delivery()->lockForUpdate()->first();
@@ -86,7 +106,7 @@ final class FulfillOrder
                 $returns = ReturnItem::where('order_id', $order->id)
                     ->whereHas('salesReturn', fn ($query) => $query->where('status', SalesReturnStatus::Completed))->get();
                 $due = self::cashDue($order);
-                if ($due->isGreaterThan(0)) {
+                if (! $prepaid && $due->isGreaterThan(0)) {
                     (new Payment)->forceFill([
                         'order_id' => $order->id,
                         'method' => PaymentMethod::Cash,

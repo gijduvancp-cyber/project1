@@ -43,7 +43,7 @@ class WebOrderResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->where('source', OrderSource::Website)
-            ->where('payment_condition', OrderPaymentCondition::CashOnDelivery);
+            ->whereIn('payment_condition', [OrderPaymentCondition::CashOnDelivery, OrderPaymentCondition::Prepaid]);
     }
 
     public static function table(Table $table): Table

@@ -93,6 +93,10 @@ final class StoreController
         abort_if($customer && (! $customer->is_active || ! $customer->hasRole('customer', 'web')), 403);
         $order = $orders->checkout($this->token($request), $request->all(), $customer);
 
+        if ($order->payment_condition === \App\Enums\OrderPaymentCondition::Prepaid) {
+            return redirect()->route('customer.order', $order->order_number);
+        }
+
         return redirect()->route('store.cart')->with('order_confirmation', [
             'number' => $order->order_number,
             'total' => $order->total,

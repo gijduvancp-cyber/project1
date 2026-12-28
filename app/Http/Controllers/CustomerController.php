@@ -90,7 +90,7 @@ final class CustomerController
     public function order(string $number): View
     {
         $order = Order::whereBelongsTo(Auth::guard('customer')->user(), 'customer')
-            ->where('order_number', $number)->with(['items', 'delivery'])->firstOrFail();
+            ->where('order_number', $number)->with(['items', 'delivery', 'payments'])->firstOrFail();
 
         return view('store.order', compact('order'));
     }
