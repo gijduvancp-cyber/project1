@@ -230,6 +230,10 @@ function installDatabase(array $args): int
         $baseInserted = seedOnce($db, 'seed.base.v1', 'seed-base.sql');
         echo $baseInserted ? "Base roles, permissions and settings inserted.\n" : "Base seed already installed.\n";
 
+        if (seedOnce($db, 'seed.reports.v1', 'seed-reports.sql')) {
+            echo "Management reports permission installed.\n";
+        }
+
         if ($demo) {
             if (readMarker($db, 'seed.demo.v1') === null) {
                 // Never mix examples with operational data.
