@@ -28,10 +28,10 @@ class ProductColorsManager extends RelationManager
             ->defaultSort('sort_order')
 
             ->headerActions([
-                CreateAction::make()->using(fn (array $data, Schema $schema) => CatalogFields::save(new ProductColor, [
+                CreateAction::make()->using(fn (array $data, Action $action) => CatalogFields::save(new ProductColor, [
                     ...$data,
                     'product_id' => $this->getOwnerRecord()->getKey(),
-                ], $schema->getStatePath())),
+                ], "mountedActions.{$action->getNestingIndex()}.data")),
             ])
             ->recordActions([
 

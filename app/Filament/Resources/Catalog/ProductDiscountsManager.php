@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Catalog;
 
 use App\Enums\ProductDiscountType;
 use App\Models\ProductDiscount;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -37,13 +38,13 @@ class ProductDiscountsManager extends RelationManager
         return $table->columns([TextColumn::make('type')->formatStateUsing(fn (ProductDiscountType $state) => $state->name), TextColumn::make('value'), TextColumn::make('starts_at')->dateTime(timezone: 'Asia/Tashkent'), TextColumn::make('ends_at')->dateTime(timezone: 'Asia/Tashkent'), IconColumn::make('is_active')->boolean()])
 
             ->headerActions([
-                CreateAction::make()->using(fn (array $data, Schema $schema) => CatalogFields::save(new ProductDiscount, [
+                CreateAction::make()->using(fn (array $data, Action $action) => CatalogFields::save(new ProductDiscount, [
                     ...$data,
                     'product_id' => $this->getOwnerRecord()->getKey(),
-                ], $schema->getStatePath())),
+                ], "mountedActions.{$action->getNestingIndex()}.data")),
             ])
             ->recordActions([
-                EditAction::make()->using(fn (Model $record, array $data, Schema $schema) => CatalogFields::save($record, $data, $schema->getStatePath())),
+                EditAction::make()->using(fn (Model $record, array $data, Action $action) => CatalogFields::save($record, $data, "mountedActions.{$action->getNestingIndex()}.data")),
 
             ]);
     }

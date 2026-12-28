@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Catalog;
 
 use App\Models\ProductVariant;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
@@ -35,13 +36,13 @@ class ColorVariantsManager extends RelationManager
 
             ->modifyQueryUsing(fn ($query) => $query->with('productColor.product'))
             ->headerActions([
-                CreateAction::make()->using(fn (array $data, Schema $schema) => CatalogFields::save(new ProductVariant, [
+                CreateAction::make()->using(fn (array $data, Action $action) => CatalogFields::save(new ProductVariant, [
                     ...$data,
                     'product_color_id' => $this->getOwnerRecord()->getKey(),
-                ], $schema->getStatePath())),
+                ], "mountedActions.{$action->getNestingIndex()}.data")),
             ])
             ->recordActions([
-                EditAction::make()->using(fn (Model $record, array $data, Schema $schema) => CatalogFields::save($record, $data, $schema->getStatePath())),
+                EditAction::make()->using(fn (Model $record, array $data, Action $action) => CatalogFields::save($record, $data, "mountedActions.{$action->getNestingIndex()}.data")),
 
             ]);
     }

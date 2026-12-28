@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Catalog;
 
 use App\Models\ProductImage;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -39,13 +40,13 @@ class ColorImagesManager extends RelationManager
             ->defaultSort('sort_order')
 
             ->headerActions([
-                CreateAction::make()->using(fn (array $data, Schema $schema) => CatalogFields::save(new ProductImage, [
+                CreateAction::make()->using(fn (array $data, Action $action) => CatalogFields::save(new ProductImage, [
                     ...$data,
                     'product_color_id' => $this->getOwnerRecord()->getKey(),
-                ], $schema->getStatePath())),
+                ], "mountedActions.{$action->getNestingIndex()}.data")),
             ])
             ->recordActions([
-                EditAction::make()->using(fn (Model $record, array $data, Schema $schema) => CatalogFields::save($record, $data, $schema->getStatePath())),
+                EditAction::make()->using(fn (Model $record, array $data, Action $action) => CatalogFields::save($record, $data, "mountedActions.{$action->getNestingIndex()}.data")),
                 DeleteAction::make(),
             ]);
     }

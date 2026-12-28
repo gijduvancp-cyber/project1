@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Domain\Catalog\CatalogWriter;
+use App\Filament\Resources\Catalog\ColorImagesManager;
+use App\Filament\Resources\Catalog\ColorVariantsManager;
 use App\Filament\Resources\Catalog\CreateProduct;
 use App\Filament\Resources\Catalog\EditProduct;
+use App\Filament\Resources\Catalog\EditProductColor;
 use App\Models\Category;
 use App\Models\Inventory;
 use App\Models\Product;
@@ -12,8 +15,11 @@ use App\Models\ProductColor;
 use App\Models\ProductDiscount;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\Size;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -57,6 +63,36 @@ class CatalogTest extends TestCase
         $color = ProductColor::factory()->for($product)->create();
         $this->get('/admin/catalog/product-colors/'.$color->id.'/edit')->assertOk();
         Livewire::test(EditProduct::class, ['record' => $product->id])->assertOk();
+    }
+
+    public function test_color_forms_save_a_variant_and_upload_an_image(): void
+    {
+        $this->signIn('manager');
+        $disk = config('catalog.image_disk');
+        Storage::fake($disk);
+        $color = ProductColor::factory()->create();
+        $size = Size::factory()->create();
+        $context = ['ownerRecord' => $color, 'pageClass' => EditProductColor::class];
+
+        $variantForm = Livewire::test(ColorVariantsManager::class, $context);
+        $variantForm->callAction(TestAction::make('create')->table(), data: [
+            'size_id' => $size->id, 'sku' => 'UI-SKU', 'barcode' => 'UI-BAR', 'is_active' => true,
+        ])->assertHasNoActionErrors();
+        self::assertSame('UI-SKU', $color->variants()->sole()->sku);
+
+        $variantForm->callAction(TestAction::make('create')->table(), data: [
+            'size_id' => $size->id, 'sku' => 'UI-SKU-2', 'barcode' => 'UI-BAR-2', 'is_active' => true,
+        ])->assertHasActionErrors(['size_id']);
+
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC1sAAAAASUVORK5CYII=');
+        Livewire::test(ColorImagesManager::class, $context)
+            ->callAction(TestAction::make('create')->table(), data: [
+                'path' => [UploadedFile::fake()->createWithContent('catalog.png', $png)],
+                'is_primary' => true, 'sort_order' => 0,
+            ])->assertHasNoActionErrors();
+        $image = $color->images()->sole();
+        Storage::disk($disk)->assertExists($image->path);
+        self::assertStringStartsWith('catalog/colors/', $image->path);
     }
 
     public function test_accountant_cannot_manage_catalog(): void
