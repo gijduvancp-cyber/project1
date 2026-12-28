@@ -55,10 +55,14 @@ class CustomerFulfillmentTest extends TestCase
         $this->get('/account/orders/'.$foreign->order_number)->assertNotFound();
     }
 
-    public function test_staff_permission_and_filament_action(): void
+    public function test_staff_without_order_permission_cannot_access_fulfillment(): void
     {
         $accountant = $this->actor('accountant');
         $this->actingAs($accountant, 'web')->get('/admin/web-orders')->assertForbidden();
+    }
+
+    public function test_manager_can_transition_from_filament(): void
+    {
         [$order] = $this->checkout();
         $manager = $this->actor('manager');
         $this->actingAs($manager, 'web');

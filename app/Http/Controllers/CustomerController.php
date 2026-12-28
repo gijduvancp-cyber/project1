@@ -24,7 +24,7 @@ final class CustomerController
         $data = $request->validate([
             'name' => 'required|string|max:150',
             'phone' => ['required', self::PHONE_RULE, 'unique:users,phone'],
-            'password' => ['required', 'string', Password::min(12), 'confirmed',
+            'password' => ['bail', 'required', 'string', Password::min(12), 'confirmed',
                 fn ($attribute, $value, $fail) => strlen($value) > 72 ? $fail('Use at most 72 bytes for the password.') : null],
         ]);
 
