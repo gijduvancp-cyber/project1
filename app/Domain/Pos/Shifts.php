@@ -2,17 +2,14 @@
 
 namespace App\Domain\Pos;
 
+use App\Domain\Operations\Drawer;
 use App\Domain\Pos\Offline\DeviceState;
 use App\Enums\CashierSessionStatus;
 use App\Enums\CashMovementType;
-use App\Enums\OrderSource;
-use App\Enums\PaymentMethod;
-use App\Enums\PaymentStatus;
 use App\Models\CashierSession;
 use App\Models\CashRegister;
 use App\Models\PosDevice;
 use App\Models\User;
-use Brick\Math\BigDecimal;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -62,12 +59,7 @@ final class Shifts
                 throw ValidationException::withMessages(['shift' => 'Oflayn navbatni solishtiring va qurilmani juftlikdan chiqaring.']);
             }
 
-            $cash = $shift->payments()->where('method', PaymentMethod::Cash)->where('status', PaymentStatus::Succeeded)
-                ->whereHas('order', fn ($query) => $query->where('source', OrderSource::Pos)->where('cashier_session_id', $shift->id))->sum('amount');
-            $movements = $shift->cashMovements()->selectRaw('type, SUM(amount) AS total')->groupBy('type')->get()->keyBy(fn ($row) => $row->type->value);
-            $expected = BigDecimal::of($shift->opening_cash)->plus($cash)
-                ->plus($movements->get(CashMovementType::AdjustmentIn->value)?->total ?? '0')
-                ->minus($movements->get(CashMovementType::AdjustmentOut->value)?->total ?? '0');
+            $expected = Drawer::expected($shift);
 
             $shift->forceFill([
                 'expected_cash' => (string) $expected, 'closing_cash' => $actual,

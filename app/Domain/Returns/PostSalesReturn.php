@@ -2,6 +2,8 @@
 
 namespace App\Domain\Returns;
 
+use App\Domain\Operations\Audit;
+use App\Domain\Orders\OrderPricing;
 use App\Domain\Orders\ReservationExpiry;
 use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderPaymentStatus;
@@ -13,6 +15,7 @@ use App\Enums\SalesReturnType;
 use App\Enums\StockMovementType;
 use App\Models\Inventory;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ReturnItem;
 use App\Models\SalesReturn;
@@ -119,6 +122,9 @@ final class PostSalesReturn
         }
         $variantIds = array_unique($variantIds);
         sort($variantIds, SORT_NUMERIC);
+        $replacementProduct = $replacementId === null ? null : Product::whereKey(
+            ProductVariant::with('productColor')->findOrFail($replacementId)->productColor->product_id
+        )->lockForUpdate()->firstOrFail();
         $variants = [];
         $balances = [];
         foreach ($variantIds as $id) {
@@ -175,6 +181,15 @@ final class PostSalesReturn
             }
         }
 
+        if ($replacement && $replacementProduct) {
+            $base = BigDecimal::of($variants[$replacementId]->price_override ?? $replacementProduct->base_price);
+            $discount = $replacementProduct->discounts()->currentlyActive()
+                ->orderByDesc('starts_at')->orderByDesc('id')->lockForUpdate()->first();
+            $replacementValue = $base->multipliedBy($quantity)->minus(OrderPricing::discount($base, $quantity, $discount));
+            Audit::record($actor, 'exchange.quoted', $return, after: [
+                'replacement' => $replacement->id, 'replacement_value' => (string) $replacementValue,
+            ]);
+        }
         $returned = $previous->flatten(1)->sum('quantity') + $quantity;
         $target = $returned === $items->sum('quantity') ? OrderStatus::Returned : OrderStatus::PartiallyReturned;
         // A dispatched COD order must remain deliverable so staff can settle the remaining amount.

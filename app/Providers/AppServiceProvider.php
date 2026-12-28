@@ -5,13 +5,18 @@ namespace App\Providers;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Color;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductColor;
 use App\Models\ProductDiscount;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\Refund;
 use App\Models\ReturnItem;
+use App\Models\SalesReturn;
+use App\Models\Setting;
 use App\Models\Size;
 use App\Models\StockReceiptItem;
 use App\Models\User;
@@ -38,6 +43,12 @@ class AppServiceProvider extends ServiceProvider
 
         Relation::enforceMorphMap([
             'user' => User::class,
+            'setting' => Setting::class,
+            'variant' => ProductVariant::class,
+            'refund' => Refund::class,
+            'sales_return' => SalesReturn::class,
+            'expense' => Expense::class,
+            'expense_category' => ExpenseCategory::class,
             'product' => Product::class,
             'order_item' => OrderItem::class,
             'return_item' => ReturnItem::class,

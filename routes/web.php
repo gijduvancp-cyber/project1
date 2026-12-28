@@ -3,6 +3,7 @@
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\OfflinePosController;
+use App\Http\Controllers\OperationsController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\StartPaymentController;
 use App\Http\Controllers\StoreController;
@@ -40,7 +41,7 @@ Route::middleware(CustomerAccount::class)->group(function (): void {
 Route::prefix('pos')->name('pos.')->group(function (): void {
     Route::get('/login', fn () => view('pos.login'))->name('login');
     Route::post('/login', [PosController::class, 'login'])->middleware('throttle:5,1');
-    Route::middleware(RequirePosStaff::class)->group(function (): void {
+    Route::middleware([RequirePosStaff::class, 'auth.session'])->group(function (): void {
         Route::get('/', [PosController::class, 'index'])->name('home');
         Route::post('/logout', [PosController::class, 'logout'])->name('logout');
         Route::get('/history', [PosController::class, 'history'])->name('history');
@@ -57,7 +58,7 @@ Route::prefix('pos')->name('pos.')->group(function (): void {
     });
 });
 
-Route::prefix('pos/offline')->name('pos.offline.')->middleware(RequirePosStaff::class)->group(function (): void {
+Route::prefix('pos/offline')->name('pos.offline.')->middleware([RequirePosStaff::class, 'auth.session'])->group(function (): void {
     Route::get('token', [OfflinePosController::class, 'token'])->middleware('throttle:120,1');
     Route::post('bootstrap', [OfflinePosController::class, 'bootstrap'])->middleware('throttle:30,1');
     Route::post('sync', [OfflinePosController::class, 'sync'])->middleware('throttle:240,1');
@@ -67,4 +68,11 @@ Route::prefix('pos/offline')->name('pos.offline.')->middleware(RequirePosStaff::
     Route::post('allocations/{id}/release', [OfflinePosController::class, 'release'])->whereNumber('id')->name('release');
     Route::post('operations/{id}/review', [OfflinePosController::class, 'review'])->whereNumber('id')->name('review');
     Route::post('devices/{id}/abandon', [OfflinePosController::class, 'abandon'])->whereNumber('id')->name('abandon');
+});
+
+Route::prefix('admin/store-operations')->middleware('auth.session')->group(function (): void {
+    Route::get('{section}', [OperationsController::class, 'index'])
+        ->whereIn('section', ['staff', 'settings', 'stock', 'settlements', 'expenses', 'audit'])->name('operations.index');
+    Route::post('{section}', [OperationsController::class, 'write'])->middleware('throttle:30,1')
+        ->whereIn('section', ['staff', 'settings', 'stock', 'settlements', 'expenses'])->name('operations.write');
 });
