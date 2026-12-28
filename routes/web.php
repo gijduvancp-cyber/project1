@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\OfflinePosController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\StartPaymentController;
 use App\Http\Controllers\StoreController;
@@ -54,4 +55,16 @@ Route::prefix('pos')->name('pos.')->group(function (): void {
         Route::get('/labels', [PosController::class, 'labels'])->name('labels');
         Route::post('/labels', [PosController::class, 'printLabels'])->name('print-labels');
     });
+});
+
+Route::prefix('pos/offline')->name('pos.offline.')->middleware(RequirePosStaff::class)->group(function (): void {
+    Route::get('token', [OfflinePosController::class, 'token'])->middleware('throttle:120,1');
+    Route::post('bootstrap', [OfflinePosController::class, 'bootstrap'])->middleware('throttle:30,1');
+    Route::post('sync', [OfflinePosController::class, 'sync'])->middleware('throttle:240,1');
+    Route::post('finish', [OfflinePosController::class, 'finish'])->middleware('throttle:30,1');
+    Route::get('manage', [OfflinePosController::class, 'manage'])->name('manage');
+    Route::post('allocate', [OfflinePosController::class, 'allocate'])->name('allocate');
+    Route::post('allocations/{id}/release', [OfflinePosController::class, 'release'])->whereNumber('id')->name('release');
+    Route::post('operations/{id}/review', [OfflinePosController::class, 'review'])->whereNumber('id')->name('review');
+    Route::post('devices/{id}/abandon', [OfflinePosController::class, 'abandon'])->whereNumber('id')->name('abandon');
 });

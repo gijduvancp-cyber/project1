@@ -1,0 +1,10 @@
+{
+  "name": "ADETTO Oflayn kassa",
+  "short_name": "ADETTO Kassa",
+  "start_url": "offline.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f5",
+  "theme_color": "#205c46",
+  "icons": [{"src":"offline-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#205c46">
+<title>Oflayn kassa · ADETTO</title>
+<link rel="manifest" href="offline.webmanifest"><link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="offline.css"><script defer src="offline.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap top-inner"><a class="brand" href="./">ADETTO <span>Oflayn kassa</span></a><span id="connection" class="badge" role="status"></span></div></header>
+<main class="wrap">
+<h1>Oflayn kassa</h1>
+<p>Oflayn savdo faqat ajratilgan mahsulotlar va naqd to‘lov uchun.</p>
+<p id="message" role="status" aria-live="polite"></p>
+<div class="inline">
+<button id="pair" disabled>Qurilmani juftlash / katalogni yangilash</button>
+<button id="sync" class="quiet" disabled>Navbatni yuborish</button>
+<button id="finish" class="quiet" disabled>Juftlashni yakunlash</button>
+<button id="clear" class="quiet" disabled>Mahalliy ma’lumotni tozalash</button>
+<a href="login">Onlayn kirish</a>
+</div>
+<div class="workbench">
+<section class="panel">
+<h2>Ajratilgan mahsulotlar</h2>
+<form class="inline" id="scanner"><label>Aniq shtrix-kod<input id="barcode" maxlength="64" autocomplete="off"></label><button type="submit">Qo‘shish</button></form>
+<label>SKU yoki mahsulot nomi<input id="search" maxlength="100" type="search" autocomplete="off"></label>
+<ul id="catalog" class="offline-list"></ul>
+</section>
+<section class="panel">
+<h2>Savat</h2>
+<ul id="cart" class="offline-list"></ul>
+<p id="total" class="amount">0,00 UZS</p>
+<form id="collect"><label>Olingan naqd (UZS)<input id="cash" inputmode="decimal" autocomplete="off" required></label>
+<p id="change"></p><button id="save-sale" type="submit" disabled>Naqd savdoni saqlash</button></form>
+</section>
+</div>
+<section class="panel shift-close">
+<h2>Sinxronlash navbati</h2>
+<p id="counts"></p><ul id="queue" class="offline-list"></ul>
+</section>
+<noscript>Oflayn savdo uchun JavaScript va brauzer xotirasi kerak.</noscript>
+</main>
+<article id="provisional" class="slip slip-80" hidden></article>
+</body>
+</html>
