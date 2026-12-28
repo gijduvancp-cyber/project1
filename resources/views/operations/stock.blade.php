@@ -1,0 +1,24 @@
+@extends('operations.base')
+@section('title','Inventarizatsiya')
+@section('content')
+<section class="panel">
+<form method="get" action="{{ route('operations.index','stock') }}" class="inline">
+<label>Aniq SKU<input name="sku" value="{{ $sku }}" required maxlength="64"></label><button type="submit">Qoldiqni tekshirish</button>
+</form>
+@if($variant)
+<h2>{{ $variant->productColor->product->name }} · {{ $variant->productColor->color->name }} · {{ $variant->size->name }}</h2>
+<p>Jismoniy qoldiq: {{ $variant->inventory?->quantity ?? 0 }} · Band: {{ $variant->inventory?->reserved_quantity ?? 0 }} · Oflayn: {{ $variant->inventory?->offline_allocated_quantity ?? 0 }}</p>
+<form method="post" action="{{ route('operations.write','stock') }}" class="inline">@csrf
+<input type="hidden" name="sku" value="{{ $variant->sku }}"><input type="hidden" name="expected" value="{{ $variant->inventory?->quantity ?? 0 }}">
+<label>Sanalgan jismoniy miqdor<input type="number" name="counted" min="0" max="4294967295" required></label>
+<label>Sabab<input name="reason" maxlength="255" required></label><button type="submit">Natijani yozish</button>
+</form>
+@elseif($sku !== '') <p>SKU topilmadi.</p> @endif
+</section>
+<section class="panel shift-close"><h2>Sanoq tarixi</h2>
+@foreach($records as $entry)
+<p>{{ $entry->created_at->copy()->setTimezone('Asia/Tashkent')->format('d.m.Y H:i') }} · {{ $entry->actor?->name }} · Variant {{ $entry->subject_id }} · {{ $entry->old_values['physical'] }} → {{ $entry->new_values['physical'] }} · {{ $entry->new_values['reason'] }}</p>
+@endforeach
+@include('pos.pager',['pages'=>$records])
+</section>
+@endsection
