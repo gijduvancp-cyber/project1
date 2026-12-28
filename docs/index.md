@@ -9,4 +9,5 @@
 | Onlayn va oflayn kassa | [D3](phase-d3.md) · [D4](phase-d4.md) |
 | Xodimlar, sanoq, qaytarim, xarajat va zaxiradan tiklash | [D5](phase-d5.md) |
 | Ekranlar, atamalar va egasidan kerakli ma’lumotlar | [D6](phase-d6.md) |
+| Egasi taqdim etadigan materiallar va E1 tayyorgarligi | [E1 topshirish qaydi](pre-e1-handoff.md) |
 | Tekshiruv rejasini bajarish | [E1 nazorat ro‘yxati](phase-e1-checklist.md) |

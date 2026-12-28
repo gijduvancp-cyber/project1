@@ -44,7 +44,7 @@ Ikkinchi terminalda shu papkadan `php artisan schedule:work` ishlating. U band q
 | Onlayn kassa | http://localhost:8000/pos |
 | Oflayn kassa | http://localhost:8000/pos/offline.html |
 
-Oflayn kassa localhost yoki HTTPS, doimiy IndexedDB xotirasi, Web Locks va Service Worker talab qiladi. Lokal sozlashda bir xil origin ishlating. `127.0.0.1`, `localhost` va boshqa portlar alohida origin hisoblanadi. XAMPP Apache kerak bo‘lsa, faqat `C:\dev\project1\public` katalogini document root qiling. Repozitoriy ildizi va `db.php` HTTP orqali ochilmasligi kerak.
+Onlayn va oflayn kassa mavjud. Haqiqiy skaner, printer va aloqa uzilishi bilan tekshirish [E1](phase-e1-checklist.md) uchun rejalashtirilgan. Oflayn kassa localhost yoki HTTPS, doimiy IndexedDB xotirasi, Web Locks va Service Worker talab qiladi. Lokal sozlashda bir xil origin ishlating. `127.0.0.1`, `localhost` va boshqa portlar alohida origin hisoblanadi. XAMPP Apache kerak bo‘lsa, faqat `C:\dev\project1\public` katalogini document root qiling. Repozitoriy ildizi va `db.php` HTTP orqali ochilmasligi kerak.
 
 ## 3. Rasmlar va odatiy xatolar
 

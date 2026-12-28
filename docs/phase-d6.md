@@ -1,6 +1,6 @@
 # Phase D6 · Yakuniy UX va atamalar
 
-[Hujjatlar](index.md) · [E1 rejasi](phase-e1-checklist.md)
+[Hujjatlar](index.md) · [E1 rejasi](phase-e1-checklist.md) · [E1 oldidan egasi taqdim etadigan materiallar](pre-e1-handoff.md)
 
 ## Ekranlarni kod bo‘yicha ko‘rib chiqish
 
