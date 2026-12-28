@@ -9,7 +9,7 @@
 @forelse ($items as $item)
     <article>
         <strong>{{ $item->productVariant->productColor->product->name }}</strong>
-        <p>{{ $item->productVariant->productColor->color->name }} · {{ $item->productVariant->size->name }} · {{ $item->productVariant->effective_base_price }} UZS base price</p>
+        <p>{{ $item->productVariant->productColor->color->name }} · {{ $item->productVariant->size->name }} · {{ $lineTotals[$item->id] }} UZS estimated subtotal</p>
         <form method="post" action="{{ route('store.cart.update') }}" class="row">
             @csrf
             <input type="hidden" name="variant" value="{{ $item->product_variant_id }}">
@@ -24,6 +24,7 @@
 @if ($items->isNotEmpty())
     <section>
         <h2>Delivery and payment</h2>
+        <p><strong>Estimated total {{ $estimate }} UZS</strong></p>
         <p>Pay cash on delivery. Current prices, discounts, and stock are checked when you submit.</p>
         <form method="post" action="{{ route('store.checkout') }}">
             @csrf

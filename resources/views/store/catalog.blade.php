@@ -5,6 +5,9 @@
 <div class="grid">
     @forelse ($variants as $variant)
         <article>
+            @if ($image = $variant->productColor->images->first())
+                <img src="{{ Storage::disk(config('catalog.image_disk'))->url($image->path) }}" alt="{{ $image->alt_text ?? '' }}" loading="lazy">
+            @endif
             <h2>{{ $variant->productColor->product->name }}</h2>
             <p>{{ $variant->productColor->color->name }} · {{ $variant->size->name }}</p>
             <p>{{ $variant->effective_base_price }} UZS base price</p>

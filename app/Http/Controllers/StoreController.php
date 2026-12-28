@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Orders\OrderPricing;
 use App\Domain\Orders\PlaceOrder;
 use App\Models\Cart;
 use App\Models\ProductVariant;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +21,9 @@ final class StoreController
         $this->token($request);
         $variants = ProductVariant::active()->inStock()
             ->whereHas('productColor.product', fn ($query) => $query->active()->published())
-            ->with(['productColor.product', 'productColor.color', 'size', 'inventory'])
+            ->with(['productColor.product', 'productColor.color', 'size', 'inventory',
+                'productColor.images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id'),
+            ])
             ->orderBy('id')->paginate(24);
 
         return view('store.catalog', compact('variants'));
@@ -28,9 +32,23 @@ final class StoreController
     public function cart(Request $request): View
     {
         $cart = Cart::where('session_token', $this->token($request))->first();
-        $items = $cart?->items()->with(['productVariant.productColor.product', 'productVariant.productColor.color', 'productVariant.size'])->get() ?? collect();
+        $items = $cart?->items()->with([
+            'productVariant.productColor.product.discounts' => fn ($query) => $query->currentlyActive()->orderByDesc('starts_at')->orderByDesc('id'),
+            'productVariant.productColor.color',
+            'productVariant.size',
+        ])->get() ?? collect();
+        $lineTotals = [];
+        $estimate = BigDecimal::zero()->toScale(2);
+        foreach ($items as $item) {
+            $variant = $item->productVariant;
+            $price = BigDecimal::of($variant->effective_base_price);
+            $discount = $variant->productColor->product->discounts->first();
+            $lineTotals[$item->id] = $price->multipliedBy($item->quantity)
+                ->minus(OrderPricing::discount($price, $item->quantity, $discount));
+            $estimate = $estimate->plus($lineTotals[$item->id]);
+        }
 
-        return view('store.cart', compact('items'));
+        return view('store.cart', compact('items', 'lineTotals', 'estimate'));
     }
 
     public function updateCart(Request $request): RedirectResponse
