@@ -35,6 +35,7 @@ export DB_DATABASE=project1_test DB_USERNAME=your_installer_user
 php db.php --demo
 php db.php --demo
 php tests/database_smoke.php
+vendor/bin/phpunit
 ```
 
 Never expose the repository root or db.php via a web server. Configure the server document root to public/. The installer also rejects HTTP usage.

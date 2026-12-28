@@ -49,7 +49,7 @@ jobs:
           tools: composer:v2
       - name: PHP syntax
         run: |
-          find app bootstrap config public routes tests -name '*.php' -type f -print0 | xargs -0 -n1 php -l
+          find app bootstrap config database/factories public routes tests -name '*.php' -type f -print0 | xargs -0 -n1 php -l
           php -l artisan
           php -l db.php
       - name: Install MySQL schema and demo records
@@ -67,6 +67,8 @@ jobs:
         run: |
           php artisan key:generate --force
           php artisan route:list
+      - name: Test Eloquent model foundation
+        run: vendor/bin/phpunit
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
