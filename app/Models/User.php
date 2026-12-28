@@ -36,7 +36,7 @@ class User extends Authenticatable implements FilamentUser
         return $panel->getId() === 'admin'
             && $this->is_active
             && $this->password !== null
-            && $this->hasPermissionTo('admin.access', 'web');
+            && $this->can('admin.access');
     }
 
     public function scopeActive(Builder $query): Builder

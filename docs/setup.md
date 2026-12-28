@@ -24,7 +24,11 @@ php artisan serve
 
 The first `php db.php` creates a database with the validated DB_DATABASE name, installs the complete SQL baseline, seeds role/permission/settings rows and, in APP_ENV=local/development/testing, inserts fictional example records. Repeating it is safe: it does not reinstall the schema or duplicate seed rows. It refuses unknown or nonempty unversioned databases and demo seeding in production. SQL DDL auto-commits; an interrupted initial installation can resume only when its existing tables match the baseline and contain no records.
 
-For a **production or clean development database** use `php db.php --no-demo`. No administrator password is hardcoded. Create a real administrator interactively with the command above; enter a unique email and a strong password. Admin login is at `/admin`, the future storefront at `/`. POS APIs and UI are not yet implemented.
+For a **production or clean development database** use `php db.php --no-demo`. No administrator password is hardcoded. Create the first administrator interactively with `php artisan project1:create-admin`; enter a unique email and confirm a password of at least 12 characters with mixed case, a number, and a symbol. The command requires the seeded `super_admin` role and its `admin.access` grant, then creates the user and role assignment in one transaction.
+
+Staff sign in with email and password at `/admin/login`. The `/admin` panel requires an active account with a password and the `admin.access` permission on the `web` guard. Seeded `super_admin`, `manager`, `warehouse_manager`, and `accountant` roles have that permission; `cashier` and `customer` do not. The built-in Filament login limits attempts and uses Laravel sessions and CSRF protection. There is no public staff registration. Customer SMS login is not implemented in this phase.
+
+Set `APP_KEY` with `php artisan key:generate`. In production, set `APP_ENV=production`, `APP_DEBUG=false`, use HTTPS for `APP_URL`, and configure a secure session cookie with `SESSION_SECURE_COOKIE=true`; retain a suitable `SESSION_DRIVER` such as the configured database driver. The future storefront is at `/`. POS APIs and UI are not yet implemented.
 
 Without Composer installed, db.php can be run directly with the mysqli extension and environment variables set by the shell (it does not parse .env without the installed dotenv package). Example on a disposable test database:
 
