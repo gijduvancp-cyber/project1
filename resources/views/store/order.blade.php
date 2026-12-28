@@ -29,7 +29,9 @@ $status = fn ($value) => __('store.status.'.$value->name, locale:'uz');
 @if($order->payment_condition === \App\Enums\OrderPaymentCondition::CashOnDelivery)<p>Yetkazilganda naqd to‘lov</p>@endif
 @foreach($order->payments as $payment)
 <p>{{ $payment->method->name }} · {{ $status($payment->status) }}</p>
-@php($provider = strtolower($payment->method->name))
+@php
+    $provider = strtolower($payment->method->name);
+@endphp
 @if ($canPay && $payment->status === \App\Enums\PaymentStatus::Pending && \App\Domain\Payments\PaymentOrder::enabled($provider))
 <form method="post" action="{{ route('customer.payment', [$order->order_number, $provider]) }}">@csrf<button>{{ $payment->method->name }} orqali to‘lash</button></form>
 @endif

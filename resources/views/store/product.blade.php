@@ -2,7 +2,9 @@
 @section('title', $product->name)
 @section('description', \Illuminate\Support\Str::limit(strip_tags($product->description ?? $product->name), 150))
 @section('content')
-@php($money = \App\Domain\Storefront\PublicCatalog::money(...))
+@php
+    $money = \App\Domain\Storefront\PublicCatalog::money(...);
+@endphp
 <p class="breadcrumb"><a href="{{ route('store.catalog') }}">Katalog</a> / <a href="{{ route('store.catalog',['category'=>$product->category_id]) }}">{{ $product->category->name }}</a></p>
 <div class="product-detail">
 <section aria-label="Mahsulot rasmlari">
@@ -22,7 +24,9 @@
 @if ($product->brand) <p class="eyebrow">{{ $product->brand->name }}</p> @endif
 <h1>{{ $product->name }}</h1>
 @if($variant)
-@php([$regular,$price] = \App\Domain\Storefront\PublicCatalog::variantPrice($variant,$product->discounts->first(),$product->base_price))
+@php
+    [$regular,$price] = \App\Domain\Storefront\PublicCatalog::variantPrice($variant,$product->discounts->first(),$product->base_price);
+@endphp
 <p class="detail-price">{{ $money($price) }} @if($regular > $price)<del>{{ $money($regular) }}</del>@endif</p>
 @endif
 <h2>Rang</h2><div class="options">@foreach($product->productColors as $choice)

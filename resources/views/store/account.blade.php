@@ -1,7 +1,9 @@
 @extends('store.layout')
 @section('title','Shaxsiy kabinet')
 @section('content')
-@php($money = \App\Domain\Storefront\PublicCatalog::money(...))
+@php
+    $money = \App\Domain\Storefront\PublicCatalog::money(...);
+@endphp
 <h1>Shaxsiy kabinet</h1>
 <div class="account-grid">
 <section class="stack"><h2>Buyurtmalarim</h2>

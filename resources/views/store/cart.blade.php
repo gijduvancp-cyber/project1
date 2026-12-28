@@ -1,7 +1,9 @@
 @extends('store.layout')
 @section('title','Savat')
 @section('content')
-@php($money = \App\Domain\Storefront\PublicCatalog::money(...))
+@php
+    $money = \App\Domain\Storefront\PublicCatalog::money(...);
+@endphp
 <h1>Savat</h1>
 @if ($confirmation = session('order_confirmation'))
 <section class="notice" role="status">
