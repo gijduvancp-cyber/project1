@@ -55,10 +55,10 @@ class StaffAuthenticationTest extends TestCase
     public function test_seeded_permission_grants_are_exact(): void
     {
         $expected = [
-            'manager' => ['admin.access', 'finance.view', 'inventory.manage', 'orders.manage', 'products.manage', 'returns.manage'],
+            'manager' => ['admin.access', 'finance.view', 'inventory.manage', 'orders.manage', 'products.manage', 'reports.view', 'returns.manage'],
             'cashier' => ['pos.sell', 'returns.manage'],
             'warehouse_manager' => ['admin.access', 'inventory.manage'],
-            'accountant' => ['admin.access', 'finance.manage', 'finance.view'],
+            'accountant' => ['admin.access', 'finance.manage', 'finance.view', 'reports.view'],
             'customer' => [],
         ];
 
@@ -66,7 +66,7 @@ class StaffAuthenticationTest extends TestCase
             self::assertSame($permissions, Role::findByName($role, 'web')->permissions->pluck('name')->sort()->values()->all(), $role);
         }
 
-        self::assertCount(9, Role::findByName('super_admin', 'web')->permissions);
+        self::assertCount(10, Role::findByName('super_admin', 'web')->permissions);
     }
 
     public function test_inactive_and_unprivileged_users_are_denied(): void

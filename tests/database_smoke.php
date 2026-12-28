@@ -68,6 +68,7 @@ foreach ($expected as $table) {
 echo "PASS: All expected table names are present and InnoDB.\n";
 
 check(scalar($db, "SELECT COUNT(*) FROM settings WHERE " . chr(96) . "key" . chr(96) . " IN ('schema.version','seed.base.v1','seed.demo.v1')") === '3', 'Installation and seed version markers');
+check(scalar($db, "SELECT COUNT(*) FROM permissions WHERE name='reports.view' AND guard_name='web'") === '1', 'Reports permission seeded once');
 check(scalar($db, 'SELECT COUNT(*) FROM roles') === '6', 'Exactly six base roles');
 check(scalar($db, 'SELECT COUNT(*) FROM users WHERE is_active<>0 OR password IS NOT NULL') === '0', 'Demo accounts inactive with no default password');
 check(scalar($db, 'SELECT COUNT(*) FROM products') === '1', 'One demo product, even after repeat initialization');
