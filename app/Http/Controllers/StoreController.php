@@ -18,23 +18,13 @@ use Illuminate\View\View;
 
 final class StoreController
 {
-    public function catalog(Request $request): View
-    {
-        $this->token($request);
-        $variants = ProductVariant::active()->inStock()
-            ->whereHas('productColor.product', fn ($query) => $query->active()->published())
-            ->with(['productColor.product', 'productColor.color', 'size', 'inventory',
-                'productColor.images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id'),
-            ])
-            ->orderBy('id')->paginate(24);
-
-        return view('store.catalog', compact('variants'));
-    }
-
     public function cart(Request $request): View
     {
         $cart = Cart::where('session_token', $this->token($request))->first();
         $items = $cart?->items()->with([
+            'productVariant.inventory',
+            'productVariant.productColor.product.category',
+            'productVariant.productColor.images' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('sort_order')->limit(1),
             'productVariant.productColor.product.discounts' => fn ($query) => $query->currentlyActive()->orderByDesc('starts_at')->orderByDesc('id'),
             'productVariant.productColor.color',
             'productVariant.size',
@@ -58,7 +48,7 @@ final class StoreController
         $data = $request->validate(['variant' => 'required|integer|exists:product_variants,id', 'quantity' => 'required|integer|min:0|max:2147483647']);
         $token = $this->token($request);
 
-        DB::transaction(function () use ($data, $token): void {
+        DB::transaction(function () use ($data, $token, $request): void {
             DB::table('carts')->insertOrIgnore(['session_token' => $token]);
             $cart = Cart::where('session_token', $token)->lockForUpdate()->firstOrFail();
             $items = $cart->items()->where('product_variant_id', $data['variant']);
@@ -70,20 +60,29 @@ final class StoreController
             }
 
             $variant = ProductVariant::active()->inStock()
-                ->whereHas('productColor.product', fn ($query) => $query->active()->published())
+                ->whereHas('productColor.product', fn ($query) => $query->active()->published()->whereHas('category', fn ($category) => $category->where('is_active', true)))
                 ->with('inventory')->find($data['variant']);
 
-            if (! $variant || $variant->inventory->available_quantity < (int) $data['quantity']) {
+            $item = $items->first();
+            $quantity = (int) $data['quantity'] + ($request->input('from_product') === '1' ? ($item?->quantity ?? 0) : 0);
+
+            if (! $variant || $quantity > 2147483647 || $variant->inventory->available_quantity < $quantity) {
                 throw ValidationException::withMessages(['quantity' => 'That quantity is no longer available.']);
             }
 
-            $item = $items->first();
             if (! $item && $cart->items()->count() >= 50) {
                 throw ValidationException::withMessages(['quantity' => 'A cart can contain at most 50 different variants.']);
             }
             ($item ?? $cart->items()->make(['product_variant_id' => $variant->id]))
-                ->forceFill(['quantity' => $data['quantity']])->save();
+                ->forceFill(['quantity' => $quantity])->save();
         }, 3);
+
+        if ($request->input('from_product') === '1') {
+            $variant = ProductVariant::with('productColor.product')->findOrFail($data['variant']);
+
+            return redirect()->route('store.product', ['slug' => $variant->productColor->product->slug, 'variant' => $variant->id, 'color' => $variant->product_color_id])
+                ->with('store_status', 'Mahsulot savatga qo‘shildi.');
+        }
 
         return redirect()->route('store.cart');
     }
@@ -101,6 +100,7 @@ final class StoreController
         return redirect()->route('store.cart')->with('order_confirmation', [
             'number' => $order->order_number,
             'total' => $order->total,
+            'items' => $order->items()->get(['product_name', 'color_name', 'size_name', 'quantity'])->toArray(),
         ]);
     }
 

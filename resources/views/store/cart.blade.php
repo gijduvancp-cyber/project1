@@ -1,42 +1,64 @@
 @extends('store.layout')
-@section('title', 'Cart')
+@section('title','Savat')
 @section('content')
-<h1>Your cart</h1>
+@php
+    $money = \App\Domain\Storefront\PublicCatalog::money(...);
+@endphp
+<h1>Savat</h1>
 @if ($confirmation = session('order_confirmation'))
-    <section role="status">Order {{ $confirmation['number'] }} received. {{ $confirmation['total'] }} UZS due on delivery.</section>
+<section class="notice" role="status">
+<h2>Buyurtma qabul qilindi</h2><p>{{ $confirmation['number'] }} · Yetkazilganda naqd to‘lov · {{ $money($confirmation['total']) }}</p>
+<ul>@foreach($confirmation['items'] ?? [] as $line)<li>{{ $line['product_name'] }} · {{ $line['color_name'] }} · {{ $line['size_name'] }} × {{ $line['quantity'] }}</li>@endforeach</ul>
+@auth('customer')<a href="{{ route('customer.order',$confirmation['number']) }}">Buyurtmani ko‘rish</a>@endauth
+<a href="{{ route('store.catalog') }}">Xaridni davom ettirish</a>
+</section>
 @endif
+<div class="checkout-grid">
 <div class="stack">
-@forelse ($items as $item)
-    <article>
-        <strong>{{ $item->productVariant->productColor->product->name }}</strong>
-        <p>{{ $item->productVariant->productColor->color->name }} · {{ $item->productVariant->size->name }} · {{ $lineTotals[$item->id] }} UZS estimated subtotal</p>
-        <form method="post" action="{{ route('store.cart.update') }}" class="row">
-            @csrf
-            <input type="hidden" name="variant" value="{{ $item->product_variant_id }}">
-            <label>Quantity <input type="number" name="quantity" min="0" value="{{ $item->quantity }}" required></label>
-            <button>Update</button>
-            <button name="quantity" value="0">Remove</button>
-        </form>
-    </article>
-@empty
-    <p>Your cart is empty. <a href="{{ route('store.home') }}">Browse products</a></p>
+@forelse($items as $item)
+@php
+    $variant = $item->productVariant;
+    $product = $variant->productColor->product;
+    $available = $variant->is_active && $product->is_active && $product->is_published && $product->category?->is_active
+        && ($variant->inventory?->available_quantity ?? 0) >= $item->quantity;
+    $image = $variant->productColor->images->first();
+@endphp
+<article class="panel line">
+<div class="media">@if($image && $product->is_active && $product->is_published)<img loading="lazy" src="{{ Storage::disk(config('catalog.image_disk'))->url($image->path) }}" alt="">@else <span>Rasm yo‘q</span>@endif</div>
+<div><h2>{{ $product->is_active && $product->is_published ? $product->name : 'Mavjud bo‘lmagan mahsulot' }}</h2>
+@if($product->is_active && $product->is_published)<p>{{ $variant->productColor->color->name }} · {{ $variant->size->name }} · {{ $money((string) $lineTotals[$item->id]) }}</p>@endif
+@if(!$available)<p class="errors">Tanlangan miqdor mavjud emas. Miqdorni kamaytiring yoki mahsulotni olib tashlang.</p>@endif
+<form method="post" action="{{ route('store.cart.update') }}" class="row">@csrf
+<input type="hidden" name="variant" value="{{ $item->product_variant_id }}">
+<label>Miqdor<input type="number" name="quantity" min="1" max="2147483647" value="{{ $item->quantity }}" required></label><button>Yangilash</button></form>
+<form method="post" action="{{ route('store.cart.update') }}">@csrf<input type="hidden" name="variant" value="{{ $item->product_variant_id }}"><button class="secondary" name="quantity" value="0">Olib tashlash</button></form></div>
+</article>
+@empty <p class="empty">Savatingiz bo‘sh. <a href="{{ route('store.catalog') }}">Katalogni ko‘rish</a></p>
 @endforelse
+</div>
 @if ($items->isNotEmpty())
-    <section>
-        <h2>Delivery and payment</h2>
-        <p><strong>Estimated total {{ $estimate }} UZS</strong></p>
-        <p>Current prices, discounts, and stock are checked when you submit. Sign in to pay online.</p>
-        <form method="post" action="{{ route('store.checkout') }}">
-            @csrf
-            <label>Recipient <input name="recipient_name" maxlength="150" value="{{ old('recipient_name') }}" required></label>
-            <label>Phone with country code <input name="phone" type="tel" maxlength="16" value="{{ old('phone') }}" required></label>
-            <label>Region <input name="region" maxlength="100" value="{{ old('region') }}" required></label>
-            <label>District <input name="district" maxlength="100" value="{{ old('district') }}" required></label>
-            <label>Address <input name="address" maxlength="500" value="{{ old('address') }}" required></label>
-            <label>Payment <select name="payment_method"><option value="cod">Cash on delivery</option>@auth('customer')@if (\App\Domain\Payments\PaymentOrder::enabled('payme'))<option value="payme">Payme</option>@endif @if (\App\Domain\Payments\PaymentOrder::enabled('click'))<option value="click">Click</option>@endif@endauth</select></label>
-            <button>Submit order</button>
-        </form>
-    </section>
+<section class="panel">
+<h2>Buyurtma berish</h2>
+<p><strong>Taxminiy jami {{ $money((string) $estimate) }}</strong></p>
+<p class="muted">Buyurtma vaqtida joriy narx va mavjudlik tekshiriladi. Savatdagi mahsulotlar band qilinmaydi.</p>
+<form method="post" data-submit-once action="{{ route('store.checkout') }}">@csrf
+<label>Qabul qiluvchi<input autocomplete="name" name="recipient_name" maxlength="150" value="{{ old('recipient_name', auth('customer')->user()?->name) }}" required></label>
+<label>Telefon, davlat kodi bilan<input autocomplete="tel" name="phone" type="tel" maxlength="16" value="{{ old('phone', auth('customer')->user()?->phone) }}" required></label>
+<div class="fields"><label>Viloyat<input autocomplete="address-level1" name="region" maxlength="100" value="{{ old('region') }}" required></label>
+<label>Tuman<input autocomplete="address-level2" name="district" maxlength="100" value="{{ old('district') }}" required></label></div>
+<label>Manzil<input autocomplete="street-address" name="address" maxlength="500" value="{{ old('address') }}" required></label>
+<label>To‘lov usuli<select name="payment_method"><option value="cod">Yetkazilganda naqd</option>
+@auth('customer')
+@foreach(['payme'=>'Payme','click'=>'Click'] as $provider=>$name) @if(\App\Domain\Payments\PaymentOrder::enabled($provider))
+<option value="{{ $provider }}" @selected(old('payment_method')===$provider)>{{ $name }}</option>
+@endif @endforeach
+@endauth
+</select></label>
+@guest('customer') @if(\App\Domain\Payments\PaymentOrder::enabled('payme') || \App\Domain\Payments\PaymentOrder::enabled('click'))
+<p><a href="{{ route('customer.login',['next'=>'cart']) }}">Onlayn to‘lov uchun kiring</a></p>
+@endif @endguest
+<button type="submit">Buyurtmani yuborish</button>
+</form></section>
 @endif
 </div>
 @endsection
