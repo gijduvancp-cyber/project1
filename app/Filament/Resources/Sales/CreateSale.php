@@ -22,8 +22,9 @@ class CreateSale extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
+        $actor = Filament::auth()->user();
         try {
-            return app(PlaceOrder::class)->sell(Filament::auth()->user(), $data);
+            return app(PlaceOrder::class)->sell($actor, $data + ['shift_id' => $actor->cashierSessions()->open()->value('id')]);
         } catch (ValidationException $exception) {
             $errors = [];
             foreach ($exception->errors() as $field => $messages) {

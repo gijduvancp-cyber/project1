@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\StockReservationStatus;
 use App\Filament\Resources\Sales\CreateSale;
+use App\Models\CashierSession;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Payment;
@@ -16,6 +17,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -35,7 +37,7 @@ class SalesAndOrdersTest extends TestCase
         $this->get('/admin/sales/create')->assertOk();
         $restore = Repeater::fake();
         try {
-            Livewire::test(CreateSale::class)->fillForm($this->sale($variant, 2))
+            Livewire::test(CreateSale::class)->fillForm($this->sale($actor, $variant, 2))
                 ->call('create')->assertHasNoFormErrors();
         } finally {
             $restore();
@@ -82,7 +84,7 @@ class SalesAndOrdersTest extends TestCase
 
         $actor = $this->actor('super_admin');
         try {
-            app(PlaceOrder::class)->sell($actor, $this->sale($variant, 2));
+            app(PlaceOrder::class)->sell($actor, $this->sale($actor, $variant, 2));
             self::fail('Reserved units must be unavailable to a sale.');
         } catch (ValidationException $exception) {
             self::assertArrayHasKey('items.0.quantity', $exception->errors());
@@ -95,7 +97,7 @@ class SalesAndOrdersTest extends TestCase
         self::assertSame(StockReservationStatus::Expired, $reservation->fresh()->status);
         self::assertSame(0, $inventory->fresh()->reserved_quantity);
         self::assertSame(5, $inventory->fresh()->quantity);
-        app(PlaceOrder::class)->sell($actor, $this->sale($variant, 2));
+        app(PlaceOrder::class)->sell($actor, $this->sale($actor, $variant, 2));
         self::assertSame(3, $inventory->fresh()->quantity);
     }
 
@@ -110,7 +112,7 @@ class SalesAndOrdersTest extends TestCase
         });
 
         try {
-            app(PlaceOrder::class)->sell($actor, $this->sale($variant, 1));
+            app(PlaceOrder::class)->sell($actor, $this->sale($actor, $variant, 1));
             self::fail('Expected the payment write to fail.');
         } catch (\RuntimeException $exception) {
             self::assertSame('Payment write interrupted.', $exception->getMessage());
@@ -125,6 +127,9 @@ class SalesAndOrdersTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'Demo-Sales-Test-42!']);
         $user->assignRole($role);
+        if ($role === 'super_admin') {
+            CashierSession::factory()->create(['cashier_id' => $user->id]);
+        }
 
         return $user;
     }
@@ -138,8 +143,10 @@ class SalesAndOrdersTest extends TestCase
         return $variant;
     }
 
-    private function sale(ProductVariant $variant, int $quantity): array
+    private function sale(User $actor, ProductVariant $variant, int $quantity): array
     {
-        return ['method' => 1, 'items' => [['product_variant_id' => $variant->id, 'quantity' => $quantity]]];
+        return ['method' => 1, 'request_id' => (string) Str::uuid(),
+            'shift_id' => $actor->cashierSessions()->open()->value('id'),
+            'items' => [['product_variant_id' => $variant->id, 'quantity' => $quantity]]];
     }
 }

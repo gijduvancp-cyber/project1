@@ -8,6 +8,7 @@ use App\Domain\Returns\PostSalesReturn;
 use App\Enums\OrderStatus;
 use App\Enums\StockMovementType;
 use App\Filament\Resources\Returns\CreateReturn;
+use App\Models\CashierSession;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\ProductVariant;
@@ -160,7 +161,11 @@ class SalesReturnWorkflowTest extends TestCase
     private function sale(): array
     {
         $variant = $this->variant();
-        $order = app(PlaceOrder::class)->sell($this->staff('super_admin'), [
+        $cashier = $this->staff('super_admin');
+        $shift = CashierSession::factory()->create(['cashier_id' => $cashier->id]);
+        $order = app(PlaceOrder::class)->sell($cashier, [
+            'shift_id' => $shift->id,
+            'request_id' => (string) Str::uuid(),
             'method' => 1, 'items' => [['product_variant_id' => $variant->id, 'quantity' => 2]],
         ]);
 

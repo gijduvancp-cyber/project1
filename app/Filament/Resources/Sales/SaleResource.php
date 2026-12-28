@@ -12,6 +12,8 @@ use App\Models\Order;
 use App\Models\ProductVariant;
 use Brick\Math\BigDecimal;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -24,6 +26,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class SaleResource extends Resource
 {
@@ -45,7 +48,13 @@ class SaleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('method')->label('To‘lov usuli')->options([1 => 'Naqd', 2 => 'Karta (terminal)'])->required()->in([1, 2]),
+            Hidden::make('request_id')->default(fn () => (string) Str::uuid()),
+            Text::make('Savdo uchun /pos sahifasida o‘z smenangizni oching.'),
+            Select::make('method')->label('To‘lov usuli')->options([1 => 'Naqd', 2 => 'Karta (terminal)'])->required()->in([1, 2])->live(),
+            TextInput::make('expected_total')->label('Terminalda olingan summa (UZS)')
+                ->visible(fn (Get $get) => (int) $get('method') === 2)->required(),
+            Checkbox::make('card_collected')->label('Terminalda to‘lov tasdiqlangan')
+                ->visible(fn (Get $get) => (int) $get('method') === 2),
             Repeater::make('items')->minItems(1)->maxItems(50)->schema([
                 Select::make('product_variant_id')->label('Variant')->searchable()->live()
                     ->getSearchResultsUsing(fn (string $search) => ProductVariant::active()
