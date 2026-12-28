@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Filament\Resources\Sales;
+
+use App\Domain\Orders\OrderPricing;
+use App\Enums\OrderSource;
+use App\Enums\PaymentMethod;
+use App\Models\Order;
+use App\Models\ProductVariant;
+use Brick\Math\BigDecimal;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+class SaleResource extends Resource
+{
+    protected static ?string $model = Order::class;
+
+    protected static ?string $slug = 'sales';
+
+    protected static ?string $modelLabel = 'sale';
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('source', OrderSource::Pos);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Select::make('method')->label('Payment received by')->options([1 => 'Cash', 2 => 'Card (external terminal)'])->required()->in([1, 2]),
+            Repeater::make('items')->minItems(1)->maxItems(50)->schema([
+                Select::make('product_variant_id')->label('Variant')->searchable()->live()
+                    ->getSearchResultsUsing(fn (string $search) => ProductVariant::active()
+                        ->whereHas('productColor.product', fn ($query) => $query->active())
+                        ->where(fn ($query) => $query->where('barcode', $search)->orWhere('sku', 'like', $search.'%')
+                            ->orWhereHas('productColor.product', fn ($product) => $product->where('name', 'like', '%'.$search.'%')))
+                        ->with('productColor.product')->limit(30)->get()
+                        ->mapWithKeys(fn (ProductVariant $variant) => [$variant->id => $variant->sku.' · '.$variant->productColor->product->name]))
+                    ->getOptionLabelUsing(fn ($value) => ProductVariant::whereKey($value)->value('sku'))
+                    ->disableOptionsWhenSelectedInSiblingRepeaterItems()->required()->exists('product_variants', 'id'),
+                TextInput::make('quantity')->integer()->minValue(1)->maxValue(2147483647)->default(1)->required()->live(onBlur: true),
+                Text::make(function (Get $get): string {
+                    $variant = ProductVariant::with('productColor.product')->find($get('product_variant_id'));
+                    if (! $variant) {
+                        return '';
+                    }
+
+                    $quantity = max(1, min(2147483647, (int) $get('quantity')));
+                    $price = BigDecimal::of($variant->effective_base_price);
+                    $discount = $variant->productColor->product->discounts()->currentlyActive()->orderByDesc('starts_at')->orderByDesc('id')->first();
+
+                    return $price->multipliedBy($quantity)->minus(OrderPricing::discount($price, $quantity, $discount)).' UZS estimated line total';
+                }),
+            ])->columns(2)->columnSpanFull(),
+        ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextEntry::make('order_number'),
+            TextEntry::make('sold_at')->dateTime(timezone: 'Asia/Tashkent'),
+            TextEntry::make('creator.name')->label('Posted by'),
+            TextEntry::make('total'),
+            TextEntry::make('payment_status')->formatStateUsing(fn ($state) => $state->name),
+            TextEntry::make('payments.method')->formatStateUsing(fn (PaymentMethod $state) => $state->name),
+            RepeatableEntry::make('items')->schema([
+                TextEntry::make('product_name'), TextEntry::make('sku'), TextEntry::make('quantity'),
+                TextEntry::make('unit_price'), TextEntry::make('discount_amount'), TextEntry::make('total'),
+            ])->columns(3)->columnSpanFull(),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table->columns([
+            TextColumn::make('order_number')->searchable(),
+            TextColumn::make('sold_at')->dateTime(timezone: 'Asia/Tashkent')->sortable(),
+            TextColumn::make('total'),
+        ])->defaultSort('sold_at', 'desc')->recordActions([ViewAction::make()]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListSales::route('/'),
+            'create' => CreateSale::route('/create'),
+            'view' => ViewSale::route('/{record}'),
+        ];
+    }
+}
