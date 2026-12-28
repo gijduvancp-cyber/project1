@@ -12,6 +12,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -22,14 +23,14 @@ class WebOrderResource extends Resource
 
     protected static ?string $slug = 'web-orders';
 
-    public static function canViewAny(): bool
+    public static function getViewAnyAuthorizationResponse(): Response
     {
-        return Gate::allows('viewFulfillment', Order::class);
+        return Gate::inspect('viewFulfillment', Order::class);
     }
 
-    public static function canView(Model $record): bool
+    public static function getViewAuthorizationResponse(Model $record): Response
     {
-        return Gate::allows('manageFulfillment', $record);
+        return Gate::inspect('manageFulfillment', $record);
     }
 
     public static function canCreate(): bool
