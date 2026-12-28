@@ -34,6 +34,7 @@ class CustomerFulfillmentTest extends TestCase
         self::assertTrue(Hash::check($data['password'], $user->password));
         $this->assertAuthenticatedAs($user, 'customer');
         $this->assertGuest('web');
+        $this->get('/account')->assertOk()->assertSee($user->phone);
         $this->get('/admin')->assertRedirect('/admin/login');
         $this->post('/customer/logout')->assertRedirect('/');
         $this->post('/customer/register', [...$data, 'phone' => '+998900000042'])->assertSessionHasErrors('phone');

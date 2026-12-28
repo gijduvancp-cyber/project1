@@ -30,7 +30,8 @@ final class CustomerController
 
         try {
             $customer = DB::transaction(function () use ($data): User {
-                $user = User::create($data);
+                $user = new User($data);
+                $user->forceFill(['is_active' => true])->save();
                 $user->assignRole(Role::findByName('customer', 'web'));
 
                 return $user;
