@@ -18,7 +18,7 @@
     </style>
 </head>
 <body>
-<nav><a href="{{ route('store.home') }}">Project1 catalog</a><a href="{{ route('store.cart') }}">Cart</a></nav>
+<nav><a href="{{ route('store.home') }}">Project1 catalog</a><a href="{{ route('store.cart') }}">Cart</a><a href="{{ route(auth('customer')->check() ? 'customer.account' : 'customer.login') }}">Account</a></nav>
 <main>
     @if ($errors->any())
         <ul class="errors" role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>

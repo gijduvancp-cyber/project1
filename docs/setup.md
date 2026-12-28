@@ -81,3 +81,13 @@ The public catalog is at `/`, with a session-scoped guest cart at `/cart`. Check
 Run Laravel's scheduler every minute (`php artisan schedule:run`) or run `php artisan project1:expire-reservations` directly. Expiry releases reserved units once, leaves physical stock intact, and preserves the order and expired reservation history. This phase leaves the order header pending after expiration. A future fulfillment flow must require valid reservations before accepting an order. Stock writes also reclaim expired reservations for the variants being posted. Availability is physical stock less reserved and offline allocated stock. Sales and checkout lock products, then variants and their inventory rows in variant ID order, consistent with the receipt workflow's variant and inventory ordering.
 
 The server calculates prices at posting. It uses the variant override when set and applies the current product discount. Percentage discounts are rounded half up per line to cents, and fixed discounts apply per unit. The sale snapshots the current weighted average cost without changing that average. Staff should confirm the price before recording externally collected payment.
+
+## Phase C4 customer accounts and fulfillment
+
+Customers register or sign in at `/customer/register` and `/customer/login` with an international phone number and a password. Spaces, parentheses, and hyphens are removed before validation. A phone must include its leading plus and country code. The existing unique phone index protects against duplicate registration. Phone ownership is unverified, and there is no SMS, OTP, or password recovery flow. Staff still sign in separately at `/admin/login`.
+
+Guest checkout remains available. Orders placed while signed in appear under `/account`. Past guest orders are not linked by phone because the number is unverified.
+
+Staff with panel access and `orders.manage` can open `/admin/web-orders`. Confirm the pending COD order, start preparing it, mark it dispatched, and then confirm delivery and cash received. Dispatch consumes the active reservation, deducts physical stock, and snapshots the current average inventory cost. Confirming delivery records a cash payment for positive totals. Every transition records the actor and timestamp. Cancel before dispatch to release the hold without changing physical stock. If a reservation has expired, cancel and ask the customer to place a new order. Dispatched orders cannot be cancelled in this workflow.
+
+Keep the Laravel scheduler running for reservation expiry. Confirming or preparing an order does not extend its hold. C4 uses the existing schema and installer.

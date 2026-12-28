@@ -9,6 +9,7 @@ use App\Models\ProductVariant;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -88,7 +89,9 @@ final class StoreController
 
     public function checkout(Request $request, PlaceOrder $orders): RedirectResponse
     {
-        $order = $orders->checkout($this->token($request), $request->all());
+        $customer = Auth::guard('customer')->user();
+        abort_if($customer && (! $customer->is_active || ! $customer->hasRole('customer', 'web')), 403);
+        $order = $orders->checkout($this->token($request), $request->all(), $customer);
 
         return redirect()->route('store.cart')->with('order_confirmation', [
             'number' => $order->order_number,
