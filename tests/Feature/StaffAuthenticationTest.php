@@ -8,6 +8,7 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -26,27 +27,29 @@ class StaffAuthenticationTest extends TestCase
         $this->get('/admin/register')->assertNotFound();
     }
 
-    public function test_seeded_roles_control_panel_and_http_boundary(): void
+    public static function panelRoleCases(): array
     {
-        $expected = [
-            'super_admin' => true,
-            'manager' => true,
-            'cashier' => false,
-            'warehouse_manager' => true,
-            'accountant' => true,
-            'customer' => false,
+        return [
+            'super_admin' => ['super_admin', true],
+            'manager' => ['manager', true],
+            'cashier' => ['cashier', false],
+            'warehouse_manager' => ['warehouse_manager', true],
+            'accountant' => ['accountant', true],
+            'customer' => ['customer', false],
         ];
+    }
 
-        foreach ($expected as $role => $allowed) {
-            $user = User::factory()->create(['password' => 'Valid-Staff-Password-123!']);
-            $user->assignRole($role);
+    #[DataProvider('panelRoleCases')]
+    public function test_seeded_roles_control_panel_and_http_boundary(string $role, bool $allowed): void
+    {
+        $user = User::factory()->create(['password' => 'Valid-Staff-Password-123!']);
+        $user->assignRole($role);
 
-            self::assertSame($allowed, $user->can('admin.access'), $role);
-            self::assertSame($allowed, $user->canAccessPanel(Filament::getPanel('admin')), $role);
+        self::assertSame($allowed, $user->can('admin.access'), $role);
+        self::assertSame($allowed, $user->canAccessPanel(Filament::getPanel('admin')), $role);
 
-            $response = $this->actingAs($user, 'web')->get('/admin');
-            $allowed ? $response->assertOk() : $response->assertForbidden();
-        }
+        $response = $this->actingAs($user, 'web')->get('/admin');
+        $allowed ? $response->assertOk() : $response->assertForbidden();
     }
 
     public function test_seeded_permission_grants_are_exact(): void
