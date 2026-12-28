@@ -63,3 +63,11 @@ Set `CATALOG_IMAGE_DISK` to a publicly readable Laravel disk. The default is `pu
 A variant inherits the product base price when its override is blank. Fixed discounts must fit that base price and every override. Percentage discounts must be greater than zero and at most 100, as required by the SQL baseline. Schedules are entered in Asia/Tashkent, stored in UTC, and include the start but exclude the end. An empty end is open ended. Catalog writes lock the parent product before checking competing schedules, and lock the color before changing its primary image. Direct SQL or other writers must follow the same locking protocol because MySQL does not enforce schedule overlap.
 
 Catalog management covers merchandising data. Inventory receipts, stock adjustments, sales, checkout, and POS remain separate phases.
+
+## Phase C2 inventory receipts
+
+Use `/admin/inventory/stock-receipts` to view receipts or select **Record receipt**. The panel requires `admin.access` and the receipt resource requires `inventory.manage`. The seeded super admin, manager, and warehouse manager roles have both permissions. Select or add a supplier, enter a reference unique to that supplier and the receipt time in Asia/Tashkent, then enter one line per SKU with a positive whole quantity and a non-negative unit cost (up to six decimal places).
+
+**Post receipt** immediately adds physical stock and records the receipt, its lines, and a stock movement per line in one transaction. It leaves reserved and offline allocated quantities unchanged. The new weighted average is (existing quantity × existing average + received quantity × receipt unit cost) ÷ resulting quantity, rounded half up to six decimals. The header total sums the exact line extensions and rounds half up to two decimals. Entered receipt dates are stored in UTC. Cost is calculated in posting order, including for backdated receipts.
+
+Posted receipts are read only. The current workflow has no receipt reversal that can restore prior inventory valuation safely after subsequent movements. Receipt posting locks variants in ID order, then their inventory rows. Future stock writers must follow the same lock order.
