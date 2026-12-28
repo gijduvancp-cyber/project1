@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\Sales;
 
 use App\Domain\Orders\OrderPricing;
+use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Filament\Support\AdminUi;
 use App\Models\Order;
 use App\Models\ProductVariant;
 use Brick\Math\BigDecimal;
@@ -24,6 +27,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class SaleResource extends Resource
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Savdo';
+
+    protected static ?string $navigationLabel = 'Savdolar tarixi';
+
     protected static ?string $model = Order::class;
 
     protected static ?string $slug = 'sales';
@@ -38,7 +45,7 @@ class SaleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('method')->label('Payment received by')->options([1 => 'Cash', 2 => 'Card (external terminal)'])->required()->in([1, 2]),
+            Select::make('method')->label('To‘lov usuli')->options([1 => 'Naqd', 2 => 'Karta (terminal)'])->required()->in([1, 2]),
             Repeater::make('items')->minItems(1)->maxItems(50)->schema([
                 Select::make('product_variant_id')->label('Variant')->searchable()->live()
                     ->getSearchResultsUsing(fn (string $search) => ProductVariant::active()
@@ -86,8 +93,18 @@ class SaleResource extends Resource
     {
         return $table->columns([
             TextColumn::make('order_number')->searchable(),
+            AdminUi::badge('source', 'Kanal'),
+            TextColumn::make('customer.name')->label('Mijoz')->searchable(),
+            TextColumn::make('creator.name')->label('Xodim')->searchable(),
+            AdminUi::badge('payments.method', 'To‘lov usuli'),
+            AdminUi::badge('payment_status', 'To‘lov holati'),
+            AdminUi::badge('status', 'Savdo holati'),
             TextColumn::make('sold_at')->dateTime(timezone: 'Asia/Tashkent')->sortable(),
-            TextColumn::make('total'),
+            TextColumn::make('total')->label('Jami')->suffix(' UZS')->sortable(),
+        ])->filters([
+            AdminUi::filter('payment_status', 'To‘lov holati', OrderPaymentStatus::class),
+            AdminUi::filter('status', 'Savdo holati', OrderStatus::class),
+            AdminUi::dates('orders.sold_at'),
         ])->defaultSort('sold_at', 'desc')->recordActions([ViewAction::make()]);
     }
 

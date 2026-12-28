@@ -15,12 +15,16 @@ use Filament\Tables\Table;
 
 class CategoryResource extends Resource
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Mahsulotlar';
+
+    protected static ?string $navigationLabel = 'Kategoriyalar';
+
     protected static ?string $model = Category::class;
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->required()->maxLength(150),
+            TextInput::make('name')->label('Nomi')->required()->maxLength(150),
             TextInput::make('slug')->required()->maxLength(191)->alphaDash()->ascii()->unique(ignoreRecord: true),
             Select::make('parent_id')->label('Parent category')->options(fn () => Category::orderBy('name')->pluck('name', 'id'))->searchable()->exists('categories', 'id'),
             TextInput::make('sort_order')->integer()->minValue(0)->maxValue(4294967295)->default(0)->required(),

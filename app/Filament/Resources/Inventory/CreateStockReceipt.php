@@ -17,7 +17,12 @@ class CreateStockReceipt extends CreateRecord
 
     protected function getCreateFormAction(): Action
     {
-        return parent::getCreateFormAction()->label('Post receipt');
+        return Action::make('reviewReceipt')->label('Kirimni tasdiqlash')
+            ->requiresConfirmation()
+            ->modalHeading('Kirimni omborga yozish')
+            ->modalDescription('Tasdiqlangandan so‘ng kirim ombor qoldig‘i va tannarxini yangilaydi.')
+            ->modalSubmitActionLabel('Kirimni yozish')
+            ->action(fn () => $this->create());
     }
 
     protected function handleRecordCreation(array $data): Model

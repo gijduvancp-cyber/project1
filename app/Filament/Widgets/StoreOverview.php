@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Domain\Reports\ManagementReport;
+use App\Domain\Reports\ReportPeriod;
+use App\Enums\OrderSource;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Filament\Support\AdminUi;
+use App\Models\Order;
+use Brick\Math\BigDecimal;
+use Filament\Widgets\Widget;
+
+class StoreOverview extends Widget
+{
+    protected string $view = 'filament.widgets.store-overview';
+
+    protected int|string|array $columnSpan = 'full';
+
+    protected function getViewData(): array
+    {
+        $now = now(ReportPeriod::TIMEZONE);
+        $today = $now->toDateString();
+        $monthStart = $now->copy()->startOfMonth();
+        $month = ReportPeriod::fromDates($monthStart->toDateString(), $today);
+        $day = ReportPeriod::fromDates($today, $today);
+        $report = app(ManagementReport::class);
+        $stats = $charts = $lists = [];
+
+        if (AdminUi::allows('reports.view')) {
+            $stats['Bugungi hisoblangan savdo'] = $report->totals($day)->amount.' UZS';
+            $stats['Joriy oy hisoblangan savdo'] = $report->totals($month)->amount.' UZS';
+            $stats['Ombor qiymati'] = $report->inventoryTotals()->valuation.' UZS';
+            $charts['Joriy oy kunlik savdosi'] = $report->byDate($month)->reverse()->pluck('amount', 'period')->all();
+            $charts['Oylar bo‘yicha savdo'] = $report->byDate(
+                ReportPeriod::fromDates($monthStart->copy()->subMonthsNoOverflow(11)->toDateString(), $today),
+                monthly: true,
+            )->reverse()->pluck('amount', 'period')->all();
+            $charts['Joriy oy savdo kanallari'] = $report->bySource($month)
+                ->mapWithKeys(fn ($row) => [AdminUi::label(OrderSource::from($row->source)) => $row->amount])->all();
+            $charts['O‘tgan oy eng ko‘p sotilgan mahsulotlar'] = $report->bestSellers(
+                ReportPeriod::fromDates($monthStart->copy()->subMonthNoOverflow()->toDateString(), $monthStart->copy()->subDay()->toDateString())
+            )->take(8)->mapWithKeys(fn ($row) => [$row->name.' #'.$row->id => $row->retained_units])->all();
+        }
+
+        if (AdminUi::allows('finance.view')) {
+            foreach (['Bugungi tushum' => $day, 'Joriy oy tushumi' => $month] as $label => $period) {
+                $stats[$label] = $report->payments($period)->where('status', PaymentStatus::Succeeded->value)
+                    ->reduce(fn (BigDecimal $total, $row) => $total->plus($row->amount), BigDecimal::zero()->toScale(2)).' UZS';
+            }
+        }
+
+        if (AdminUi::allows('inventory.manage') || AdminUi::allows('reports.view')) {
+            $lists['Kam qolgan variantlar'] = collect($report->lowStock()->items())->take(8)
+                ->mapWithKeys(fn ($row) => [$row->sku => $row->name.' · '.$row->available])->all();
+        }
+
+        if (AdminUi::allows('orders.manage')) {
+            $orders = Order::where('source', OrderSource::Website)->whereHas('delivery');
+            $stats['Ko‘rib chiqiladigan buyurtmalar'] = (clone $orders)->where('status', OrderStatus::Pending)->count();
+            $lists['So‘nggi buyurtmalar'] = $orders->latest('id')->limit(8)->get(['order_number', 'status'])
+                ->mapWithKeys(fn ($order) => [$order->order_number => AdminUi::label($order->status)])->all();
+        }
+
+        if (AdminUi::allows('pos.sell')) {
+            $lists['So‘nggi savdolar'] = Order::where('source', OrderSource::Pos)->whereNotNull('sold_at')
+                ->latest('sold_at')->limit(8)->pluck('total', 'order_number')->map(fn ($amount) => $amount.' UZS')->all();
+        }
+
+        return compact('stats', 'charts', 'lists');
+    }
+}

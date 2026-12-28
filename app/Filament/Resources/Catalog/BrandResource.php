@@ -13,12 +13,16 @@ use Filament\Tables\Table;
 
 class BrandResource extends Resource
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Mahsulotlar';
+
+    protected static ?string $navigationLabel = 'Brendlar';
+
     protected static ?string $model = Brand::class;
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->required()->maxLength(150),
+            TextInput::make('name')->label('Nomi')->required()->maxLength(150),
             TextInput::make('slug')->required()->maxLength(191)->alphaDash()->ascii()->unique(ignoreRecord: true),
             Toggle::make('is_active')->default(true),
         ]);

@@ -6,6 +6,8 @@ use App\Domain\Orders\FulfillOrder;
 use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
+use App\Enums\OrderStatus;
+use App\Filament\Support\AdminUi;
 use App\Models\Order;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -21,6 +23,10 @@ use Illuminate\Support\Facades\Gate;
 
 class WebOrderResource extends Resource
 {
+    protected static string|\UnitEnum|null $navigationGroup = 'Savdo';
+
+    protected static ?string $navigationLabel = 'Buyurtmalar';
+
     protected static ?string $model = Order::class;
 
     protected static ?string $slug = 'web-orders';
@@ -50,11 +56,16 @@ class WebOrderResource extends Resource
     {
         return $table->columns([
             TextColumn::make('order_number')->searchable(),
-            TextColumn::make('delivery.recipient_name')->label('Recipient')->searchable(),
+            TextColumn::make('delivery.recipient_name')->label('Qabul qiluvchi')->searchable(),
             TextColumn::make('created_at')->dateTime(timezone: 'Asia/Tashkent')->sortable(),
-            TextColumn::make('total'),
-            TextColumn::make('payment_status')->formatStateUsing(fn ($state) => $state->name),
-            TextColumn::make('status')->formatStateUsing(fn ($state) => $state->name),
+            TextColumn::make('total')->label('Jami')->suffix(' UZS')->sortable(),
+            AdminUi::badge('payment_status', 'To‘lov holati'),
+            AdminUi::badge('status', 'Buyurtma holati'),
+        ])->filters([
+            AdminUi::filter('status', 'Buyurtma holati', OrderStatus::class),
+            AdminUi::filter('payment_status', 'To‘lov holati', OrderPaymentStatus::class),
+            AdminUi::filter('payment_condition', 'To‘lov sharti', OrderPaymentCondition::class),
+            AdminUi::dates('orders.created_at'),
         ])->defaultSort('created_at', 'desc')->recordActions([ViewAction::make()]);
     }
 
@@ -62,26 +73,31 @@ class WebOrderResource extends Resource
     {
         return $schema->components([
             TextEntry::make('order_number'),
-            TextEntry::make('customer.name')->label('Customer account')->placeholder('Guest'),
+            TextEntry::make('customer.name')->label('Mijoz hisobi')->placeholder('Guest'),
             TextEntry::make('created_at')->dateTime(timezone: 'Asia/Tashkent'),
             TextEntry::make('delivery.recipient_name'), TextEntry::make('delivery.phone'), TextEntry::make('delivery.region'),
             TextEntry::make('delivery.district'), TextEntry::make('delivery.address'),
             TextEntry::make('subtotal'), TextEntry::make('discount_total'), TextEntry::make('total'),
-            TextEntry::make('cash_due')->label('Cash due at delivery')
-                ->visible(fn (Order $record) => $record->payment_status === OrderPaymentStatus::Pending)
+            TextEntry::make('cash_due')->label('Yetkazilganda olinadigan naqd')
+                ->visible(fn (Order $record) => $record->payment_condition === OrderPaymentCondition::CashOnDelivery && $record->payment_status === OrderPaymentStatus::Pending)
                 ->state(fn (Order $record) => (string) FulfillOrder::cashDue($record)),
-            TextEntry::make('payment_condition')->formatStateUsing(fn () => 'Cash on delivery'),
+            TextEntry::make('payment_condition')->formatStateUsing(fn ($state) => AdminUi::label($state)),
             TextEntry::make('payment_status')->formatStateUsing(fn ($state) => $state->name),
             TextEntry::make('status')->formatStateUsing(fn ($state) => $state->name),
             TextEntry::make('delivery.status')->formatStateUsing(fn ($state) => $state->name),
             RepeatableEntry::make('items')->schema([
-                TextEntry::make('product_name'), TextEntry::make('sku'), TextEntry::make('quantity'), TextEntry::make('total'),
+                TextEntry::make('product_name'), TextEntry::make('sku'), TextEntry::make('quantity'), TextEntry::make('unit_price')->suffix(' UZS'), TextEntry::make('discount_amount')->suffix(' UZS'), TextEntry::make('total')->suffix(' UZS'),
                 TextEntry::make('reservations.status')->formatStateUsing(fn ($state) => $state->name),
                 TextEntry::make('reservations.expires_at')->dateTime(timezone: 'Asia/Tashkent'),
             ])->columns(3)->columnSpanFull(),
+            RepeatableEntry::make('payments')->label('To‘lovlar')->schema([
+                TextEntry::make('method')->formatStateUsing(fn ($state) => AdminUi::label($state)),
+                TextEntry::make('status')->formatStateUsing(fn ($state) => AdminUi::label($state)),
+                TextEntry::make('amount')->suffix(' UZS'),
+            ])->columns(3)->columnSpanFull(),
             RepeatableEntry::make('statusHistories')->schema([
                 TextEntry::make('new_status')->formatStateUsing(fn ($state) => $state->name),
-                TextEntry::make('changer.name')->label('Changed by')->placeholder('Checkout'),
+                TextEntry::make('changer.name')->label('O‘zgartirgan xodim')->placeholder('Checkout'),
                 TextEntry::make('created_at')->dateTime(timezone: 'Asia/Tashkent'),
             ])->columns(3)->columnSpanFull(),
         ]);
