@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Fulfillment;
 
 use App\Domain\Orders\FulfillOrder;
+use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderStatus;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -26,7 +27,8 @@ class ViewWebOrder extends ViewRecord
             OrderStatus::Confirmed->value => 'Confirm order',
             OrderStatus::Processing->value => 'Start preparing',
             OrderStatus::Shipped->value => 'Mark dispatched',
-            OrderStatus::Completed->value => 'Confirm delivery and cash received',
+            OrderStatus::Completed->value => $this->getRecord()->payment_condition === OrderPaymentCondition::Prepaid
+                ? 'Confirm delivery' : 'Confirm delivery and cash received',
             OrderStatus::Cancelled->value => 'Cancel order',
         ];
 

@@ -10,6 +10,7 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use RuntimeException;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 final class OnlinePaymentTest extends TestCase
@@ -25,7 +26,7 @@ final class OnlinePaymentTest extends TestCase
             'payments.click.callback_ips' => '127.0.0.1',
         ]);
         $customer = User::factory()->create();
-        $customer->assignRole('customer');
+        $customer->assignRole(Role::findByName('customer', 'web'));
         $this->actingAs($customer, 'customer');
         $variant = ProductVariant::factory()->create(['price_override' => '12000.50']);
         $variant->productColor->product()->update(['is_active' => true, 'is_published' => true]);
@@ -113,7 +114,7 @@ final class OnlinePaymentTest extends TestCase
     {
         $order = $this->checkout('click');
         $other = User::factory()->create();
-        $other->assignRole('customer');
+        $other->assignRole(Role::findByName('customer', 'web'));
         $this->actingAs($other, 'customer')->post("/account/orders/{$order->order_number}/pay/click")->assertNotFound();
         $this->click($order, 'complete', ['merchant_prepare_id' => '1'])->assertJsonPath('error', -6);
         $this->click($order, 'prepare', valid: false)->assertJsonPath('error', -1);
