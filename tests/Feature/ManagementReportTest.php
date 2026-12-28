@@ -38,12 +38,12 @@ class ManagementReportTest extends TestCase
     {
         $this->actingAs($this->staff('manager'), 'web');
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $this->get('/admin/management-reports')->assertOk()->assertSee('Current inventory');
+        $this->get('/admin/management-reports')->assertOk()->assertSee('Joriy ombor qoldig‘i');
         $this->sale('2034-02-01 00:00:00', OrderSource::Pos, '12.34');
 
         Livewire::test(ManagementReports::class)
             ->set('from', '2034-02-01')->set('through', '2034-02-01')->call('applyDates')
-            ->assertHasNoErrors()->assertSee('12.34 UZS')
+            ->assertHasNoErrors()->assertSee('12,34 UZS')
             ->set('through', '2033-01-01')->call('applyDates')->assertHasErrors('through');
     }
 

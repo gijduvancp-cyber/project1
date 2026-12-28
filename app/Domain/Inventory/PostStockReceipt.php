@@ -42,7 +42,7 @@ final class PostStockReceipt
 
         $total = $total->toScale(2, RoundingMode::HalfUp);
         if ($total->isGreaterThan('9999999999999999.99')) {
-            throw ValidationException::withMessages(['items' => 'The receipt total exceeds the supported amount.']);
+            throw ValidationException::withMessages(['items' => 'Kirim summasi ruxsat etilgan chegaradan oshdi.']);
         }
 
         try {
@@ -69,7 +69,7 @@ final class PostStockReceipt
                 throw $exception;
             }
 
-            throw ValidationException::withMessages(['reference_number' => 'This supplier already has a receipt with that reference.']);
+            throw ValidationException::withMessages(['reference_number' => 'Yetkazib beruvchida bu raqamli kirim yozilgan.']);
         }
     }
 
@@ -82,7 +82,7 @@ final class PostStockReceipt
         $newQuantity = $oldQuantity + (int) $line['quantity'];
 
         if ($newQuantity > 4294967295) {
-            throw ValidationException::withMessages(["items.{$key}.quantity" => 'The resulting stock quantity exceeds the supported limit.']);
+            throw ValidationException::withMessages(["items.{$key}.quantity" => 'Yangi qoldiq ruxsat etilgan chegaradan oshdi.']);
         }
 
         $newAverage = BigDecimal::of($inventory->average_cost ?? '0')->multipliedBy($oldQuantity)

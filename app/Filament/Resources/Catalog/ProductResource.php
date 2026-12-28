@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\Presentation;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
@@ -36,6 +37,10 @@ class ProductResource extends Resource
     protected static ?string $navigationLabel = 'Barcha mahsulotlar';
 
     protected static ?string $model = Product::class;
+
+    protected static ?string $modelLabel = 'mahsulot';
+
+    protected static ?string $pluralModelLabel = 'Mahsulotlar';
 
     public static function form(Schema $schema): Schema
     {
@@ -72,9 +77,9 @@ class ProductResource extends Resource
                 TextColumn::make('article')->label('Artikul')->searchable(),
                 TextColumn::make('category.name')->label('Kategoriya'),
                 TextColumn::make('brand.name')->label('Brend'),
-                TextColumn::make('base_price')->label('Narx')->suffix(' UZS')->sortable(),
+                TextColumn::make('base_price')->label('Narx')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state))->sortable(),
                 TextColumn::make('variants_count')->label('Variantlar')->sortable(),
-                TextColumn::make('available_stock')->label('Mavjud')->sortable(),
+                TextColumn::make('available_stock')->label(__('ui.available', locale: 'uz'))->sortable(),
                 IconColumn::make('is_active')->label('Faol')->boolean(),
                 IconColumn::make('is_published')->label('Nashr')->boolean(),
                 TextColumn::make('updated_at')->label('Yangilangan')->dateTime(timezone: 'Asia/Tashkent')->sortable()->toggleable(isToggledHiddenByDefault: true),

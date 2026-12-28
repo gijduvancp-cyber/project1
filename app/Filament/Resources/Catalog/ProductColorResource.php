@@ -14,6 +14,10 @@ class ProductColorResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    protected static ?string $modelLabel = 'rang';
+
+    protected static ?string $pluralModelLabel = 'Mahsulot ranglari';
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([

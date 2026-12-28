@@ -68,7 +68,7 @@
 
     function showReceipt(row) {
         const receipt = $('provisional');
-        receipt.replaceChildren(text('h1', 'ADETTO · VAQTINCHALIK CHEK'), text('p', row.uuid),
+        receipt.replaceChildren(text('h1', 'ADETTO · VAQTINCHALIK OFLAYN CHEK'), text('p', row.uuid),
             text('p', new Intl.DateTimeFormat('uz-UZ', {timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short'}).format(new Date(row.occurred * 1000))));
         for (const item of row.display) receipt.append(text('p', item.name + ' × ' + item.quantity + ' · ' + item.total + ' UZS'));
         receipt.append(text('p', 'Naqd: ' + row.total + ' UZS'), text('p', 'Server tasdiqlamagan. Fiskal chek emas.'));
@@ -79,6 +79,17 @@
         receipt.hidden = true;
     }
 
+    function renderPairing() {
+        const available = active(state);
+        $('pairing-state').textContent = available ? 'Qurilma tayyor — yangi oflayn savdo mumkin.'
+            : state?.finished ? 'Juftlash yakunlangan.'
+            : state?.frozen ? 'Juftlash yakunlanmoqda — yangi savdo yopiq.'
+            : state?.queue?.some(row => row.state === 'rejected') ? 'Rad etilgan savdo bor — mas’ul xodimga murojaat qiling.'
+            : state?.device ? 'Oflayn juftlash muddati tugagan — navbat saqlangan.'
+            : 'Oflayn ishlash uchun qurilmani onlayn juftlang.';
+        $('save-sale').disabled = busy || !available || !cart.size;
+    }
+
     function render() {
         $('connection').textContent = navigator.onLine ? 'Onlayn' : 'Oflayn';
         if (!$('catalog').isConnected) return;
@@ -86,6 +97,8 @@
         const catalog = state?.catalog || [];
         const term = $('search').value.toLowerCase();
         const available = active(state);
+        renderPairing();
+
         $('pair').disabled = busy || !navigator.onLine || unresolved(state).length > 0 || !!state?.finished;
         $('sync').disabled = busy || !navigator.onLine || !unresolved(state).length || !!state?.finished;
         $('finish').disabled = busy || !navigator.onLine || !state?.device || unresolved(state).length > 0 || !!state?.finished;
@@ -100,7 +113,7 @@
             const li = document.createElement('li');
             const add = button('Qo‘shish', () => increment(row.id));
             add.disabled = busy || !available || row.remaining <= (cart.get(row.id) || 0);
-            li.append(text('span', name(row) + ' · ' + row.sku + ' · Ajratilgan: ' + row.remaining + ' · Asosiy: '
+            li.append(text('span', name(row) + ' · ' + row.sku + ' · Oflayn ajratilgan qoldiq: ' + row.remaining + ' · Asosiy: '
                 + row.unit_price + ' UZS · 1 dona: ' + uzs(lineTotal(row, 1))), add);
             $('catalog').append(li);
         }
@@ -124,13 +137,13 @@
             $('change').textContent = '';
         }
         $('queue').replaceChildren();
-        const labels = {queued: 'Navbatda', syncing: 'Yuborilmoqda', accepted: 'Qabul qilindi', rejected: 'Rad etildi'};
+        const labels = {queued: 'Sinxronlash kutilmoqda', syncing: 'Sinxronlanmoqda', accepted: 'Server qabul qilgan', rejected: 'Rad etilgan — tekshiruv kerak'};
         for (const row of [...queue].reverse()) {
             const li = document.createElement('li');
             li.append(text('span', '#' + row.sequence + ' · ' + labels[row.state] + ' · ' + row.total + ' UZS'
                 + (row.error ? ' · ' + row.error : '')));
             if (row.receipt) {
-                const link = text('a', 'Yakuniy chek');
+                const link = text('a', 'Yakuniy savdo cheki');
                 link.href = row.receipt;
                 li.append(link);
             } else if (row.state !== 'rejected') {
@@ -305,7 +318,15 @@
         state = await read();
         render();
         setInterval(() => {
-            if (!busy) read().then(value => { state = value; render(); }).catch(error => say(error.message));
+            if (!busy) read().then(value => {
+                if (busy) return;
+                if (JSON.stringify(state) !== JSON.stringify(value) && !$('cart').contains(document.activeElement)) {
+                    state = value;
+                    render();
+                } else {
+                    renderPairing();
+                }
+            }).catch(error => say(error.message));
         }, 3000);
         if (navigator.onLine) execute(sync);
     }

@@ -17,7 +17,7 @@ class CreateSale extends CreateRecord
 
     protected function getCreateFormAction(): Action
     {
-        return parent::getCreateFormAction()->label('Post sale');
+        return parent::getCreateFormAction()->label('Savdoni yozish');
     }
 
     protected function handleRecordCreation(array $data): Model

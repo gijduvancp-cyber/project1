@@ -1,4 +1,4 @@
-const cacheName = 'adetto-pos-shell-v1';
+const cacheName = 'adetto-pos-shell-v2';
 const shell = ['offline.html', 'offline.js', 'offline.css', 'site.css', 'offline.webmanifest', 'offline-icon.svg']
     .map(file => new URL(file, self.registration.scope).href);
 

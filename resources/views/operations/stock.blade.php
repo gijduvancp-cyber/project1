@@ -7,11 +7,12 @@
 </form>
 @if($variant)
 <h2>{{ $variant->productColor->product->name }} · {{ $variant->productColor->color->name }} · {{ $variant->size->name }}</h2>
-<p>Jismoniy qoldiq: {{ $variant->inventory?->quantity ?? 0 }} · Band: {{ $variant->inventory?->reserved_quantity ?? 0 }} · Oflayn: {{ $variant->inventory?->offline_allocated_quantity ?? 0 }}</p>
+<p>Sanoq saqlansa, jismoniy qoldiq tuzatiladi. Band qilingan va oflayn ajratilgan qoldiq o‘zgarmaydi.</p>
+<p>Jismoniy qoldiq: {{ $variant->inventory?->quantity ?? 0 }} · Band qilingan qoldiq: {{ $variant->inventory?->reserved_quantity ?? 0 }} · Oflayn ajratilgan qoldiq: {{ $variant->inventory?->offline_allocated_quantity ?? 0 }}</p>
 <form method="post" action="{{ route('operations.write','stock') }}" class="inline">@csrf
 <input type="hidden" name="sku" value="{{ $variant->sku }}"><input type="hidden" name="expected" value="{{ $variant->inventory?->quantity ?? 0 }}">
 <label>Sanalgan jismoniy miqdor<input type="number" name="counted" min="0" max="4294967295" required></label>
-<label>Sabab<input name="reason" maxlength="255" required></label><button type="submit">Natijani yozish</button>
+<label>Sabab<input name="reason" maxlength="255" required></label><button type="submit">Qoldiq tuzatishini yozish</button>
 </form>
 @elseif($sku !== '') <p>SKU topilmadi.</p> @endif
 </section>

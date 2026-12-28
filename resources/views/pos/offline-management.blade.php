@@ -4,6 +4,7 @@
 <h1>Oflayn ajratmalar</h1>
 <section class="panel">
 <h2>Variant ajratish</h2>
+<p>Ajratilgan birliklar sotish uchun mavjud qoldiqdan chiqadi. Jismoniy qoldiq savdo qabul qilinguncha o‘zgarmaydi.</p>
 <form method="post" action="{{ route('pos.offline.allocate') }}" class="inline">@csrf
 <label>Qurilma<select name="device" required>
 @foreach($devices as $device)<option value="{{ $device->id }}">{{ $device->cashRegister->name }} · {{ $device->name }}</option>@endforeach

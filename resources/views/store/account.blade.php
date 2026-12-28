@@ -10,10 +10,10 @@
 @forelse($orders as $order)
 <article class="panel"><a href="{{ route('customer.order',$order->order_number) }}">{{ $order->order_number }}</a>
 <p>{{ $order->created_at->copy()->setTimezone('Asia/Tashkent')->format('d.m.Y H:i') }}</p>
-<p>{{ __('store.status.'.$order->status->name, locale:'uz') }} · {{ __('store.status.'.$order->payment_status->name, locale:'uz') }} · {{ $money($order->total) }}</p></article>
+<p>{{ \App\Support\Presentation::status($order->status) }} · {{ \App\Support\Presentation::status($order->payment_status) }} · {{ $money($order->total) }}</p></article>
 @empty <p class="empty">Hozircha buyurtmalaringiz yo‘q. <a href="{{ route('store.catalog') }}">Katalog</a></p> @endforelse
 @include('store.pager',['pages'=>$orders])
 </section>
-<aside class="panel"><h2>Profil</h2><p>{{ $customer->name }}</p><p>{{ $customer->phone }}</p>
+<aside class="panel"><h2>Profil</h2><p>{{ $customer->name }}</p><p>{{ $customer->phone }} <small class="muted">· SMS orqali tasdiqlanmagan</small></p>
 <form method="post" action="{{ route('customer.logout') }}">@csrf<button class="secondary">Chiqish</button></form></aside></div>
 @endsection

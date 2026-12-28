@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Color;
 use App\Models\ProductVariant;
 use App\Models\Size;
+use App\Support\Presentation;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -40,10 +41,10 @@ class StockBalanceResource extends Resource
             TextColumn::make('size.name')->label('Razmer'),
             TextColumn::make('sku')->label('SKU')->searchable(),
             TextColumn::make('barcode')->label('Shtrix-kod')->searchable(),
-            TextColumn::make('physical')->label('Jismoniy')->sortable(),
-            TextColumn::make('reserved')->label('Band')->sortable(),
-            TextColumn::make('offline')->label('Oflayn ajratma')->sortable(),
-            TextColumn::make('available')->label('Mavjud')->sortable()->badge()
+            TextColumn::make('physical')->label(__('ui.physical', locale: 'uz'))->sortable(),
+            TextColumn::make('reserved')->label(__('ui.reserved', locale: 'uz'))->sortable(),
+            TextColumn::make('offline')->label(__('ui.offline_allocated', locale: 'uz'))->sortable(),
+            TextColumn::make('available')->label(__('ui.available', locale: 'uz'))->sortable()->badge()
                 ->color(fn ($state) => match (true) {
                     $state == 0 => 'danger',
                     $state <= ManagementReport::LOW_STOCK_LIMIT => 'warning',
@@ -51,8 +52,8 @@ class StockBalanceResource extends Resource
                 }),
         ];
         if ($costs) {
-            $columns[] = TextColumn::make('unit_cost')->label('O‘rtacha tannarx')->suffix(' UZS');
-            $columns[] = TextColumn::make('valuation')->label('Ombor qiymati')->suffix(' UZS');
+            $columns[] = TextColumn::make('unit_cost')->label('O‘rtacha tannarx')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state));
+            $columns[] = TextColumn::make('valuation')->label('Ombor qiymati')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state));
         }
 
         return $table->modifyQueryUsing(fn (Builder $query) => $query

@@ -19,6 +19,10 @@ class SizeResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Mahsulotlar';
 
+    protected static ?string $modelLabel = 'razmer';
+
+    protected static ?string $pluralModelLabel = 'Razmerlar';
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([TextInput::make('name')->label('Nomi')->required()->maxLength(50)->unique(ignoreRecord: true), CatalogFields::sortOrder()->label('Tartib')]);

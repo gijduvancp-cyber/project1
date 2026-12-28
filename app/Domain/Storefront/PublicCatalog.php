@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductDiscount;
 use App\Models\ProductVariant;
+use App\Support\Presentation;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -71,10 +72,7 @@ final class PublicCatalog
 
     public static function money(string|int $value): string
     {
-        [$whole, $fraction] = array_pad(explode('.', (string) $value, 2), 2, '');
-        $fraction = rtrim($fraction, '0');
-
-        return preg_replace('/\B(?=(\d{3})+(?!\d))/', ' ', $whole).($fraction === '' ? '' : ','.$fraction).' so‘m';
+        return Presentation::money($value);
     }
 
     public static function variantPrice(ProductVariant $variant, ?ProductDiscount $discount, string $base): array

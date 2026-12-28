@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Domain\Reports\ReportPeriod;
+use App\Support\Presentation;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
@@ -22,10 +23,7 @@ final class AdminUi
 
     public static function label(\UnitEnum $value): string
     {
-        $key = 'admin.statuses.'.$value->name;
-        $label = __($key, locale: 'uz');
-
-        return $label === $key ? $value->name : $label;
+        return Presentation::status($value);
     }
 
     public static function badge(string $field, string $label): TextColumn

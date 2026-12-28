@@ -35,7 +35,7 @@ document.querySelectorAll('[data-print]').forEach(button => button.addEventListe
         if (cents === null) return '—';
         const fraction = String(cents % 100n).padStart(2, '0');
         const whole = String(cents / 100n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-        return whole + (fraction === '00' ? '' : ',' + fraction.replace(/0$/, '')) + ' so‘m';
+        return whole + (fraction === '00' ? '' : ',' + fraction.replace(/0$/, '')) + ' UZS';
     };
     const payload = (rows = cart) => rows.map(row => ({product_variant_id: row.id, quantity: row.quantity}));
     const control = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});
@@ -169,7 +169,7 @@ document.querySelectorAll('[data-print]').forEach(button => button.addEventListe
                 replaceCart([], '0.00');
             }
             const resultBox = byId('receipt-result');
-            const link = control('a', 'Chek ' + result.number);
+            const link = control('a', 'Savdo yozildi · Yakuniy savdo cheki ' + result.number);
             link.href = result.receipt;
             resultBox.replaceChildren(link);
             resultBox.className = 'notice';
@@ -235,7 +235,7 @@ document.querySelectorAll('[data-print]').forEach(button => button.addEventListe
             box.replaceChildren();
             if (!results.length) box.append(control('p', 'Mahsulot topilmadi.'));
             for (const item of results) {
-                const button = Object.assign(control('button', item.name + ' · ' + item.sku), {
+                const button = Object.assign(control('button', item.name + ' · ' + item.sku + ' · Sotish uchun mavjud qoldiq: ' + item.available), {
                     type: 'button', className: 'quiet', disabled: item.available < 1,
                 });
                 button.addEventListener('click', () => enqueue(() => add(item)));

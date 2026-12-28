@@ -11,6 +11,6 @@ class ListReturns extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('Record return or exchange')];
+        return [CreateAction::make()->label('Qaytarim yoki almashtiruv yozish')];
     }
 }

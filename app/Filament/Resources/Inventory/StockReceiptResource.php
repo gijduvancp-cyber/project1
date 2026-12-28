@@ -7,6 +7,7 @@ use App\Filament\Support\AdminUi;
 use App\Models\ProductVariant;
 use App\Models\StockReceipt;
 use App\Models\Supplier;
+use App\Support\Presentation;
 use Brick\Math\BigDecimal;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -31,6 +32,10 @@ class StockReceiptResource extends Resource
     protected static ?string $navigationLabel = 'Kirimlar tarixi';
 
     protected static ?string $model = StockReceipt::class;
+
+    protected static ?string $modelLabel = 'kirim';
+
+    protected static ?string $pluralModelLabel = 'Kirimlar';
 
     public static function form(Schema $schema): Schema
     {
@@ -90,9 +95,9 @@ class StockReceiptResource extends Resource
         return $schema->components([
             TextEntry::make('reference_number'),
             TextEntry::make('supplier.name')->label('Yetkazib beruvchi'),
-            TextEntry::make('receiver.name')->label('Received by'),
+            TextEntry::make('receiver.name')->label('Qabul qilgan xodim'),
             TextEntry::make('received_at')->dateTime(timezone: 'Asia/Tashkent'),
-            TextEntry::make('status')->formatStateUsing(fn (StockReceiptStatus $state) => $state->name),
+            TextEntry::make('status')->formatStateUsing(fn (StockReceiptStatus $state) => Presentation::status($state)),
             TextEntry::make('total_cost'),
             RepeatableEntry::make('items')->label('Kirim qatorlari')->schema([
                 TextEntry::make('productVariant.sku')->label('SKU'),
@@ -108,7 +113,7 @@ class StockReceiptResource extends Resource
             TextColumn::make('reference_number')->searchable(),
             TextColumn::make('supplier.name')->label('Yetkazib beruvchi')->searchable(),
             TextColumn::make('received_at')->dateTime(timezone: 'Asia/Tashkent')->sortable(),
-            TextColumn::make('status')->formatStateUsing(fn (StockReceiptStatus $state) => $state->name),
+            TextColumn::make('status')->formatStateUsing(fn (StockReceiptStatus $state) => Presentation::status($state)),
             TextColumn::make('total_cost'),
         ])->filters([
             SelectFilter::make('supplier')->label('Yetkazib beruvchi')->relationship('supplier', 'name')->searchable(),

@@ -19,6 +19,10 @@ class BrandResource extends Resource
 
     protected static ?string $model = Brand::class;
 
+    protected static ?string $modelLabel = 'brend';
+
+    protected static ?string $pluralModelLabel = 'Brendlar';
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([

@@ -35,7 +35,7 @@ class ProductColorsManager extends RelationManager
             ])
             ->recordActions([
 
-                Action::make('manage')->label('Images and variants')->url(fn (ProductColor $record) => ProductColorResource::getUrl('edit', ['record' => $record])),
+                Action::make('manage')->label('Rasmlar va variantlar')->url(fn (ProductColor $record) => ProductColorResource::getUrl('edit', ['record' => $record])),
             ]);
     }
 }

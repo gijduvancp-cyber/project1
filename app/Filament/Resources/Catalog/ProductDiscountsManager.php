@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Catalog;
 
 use App\Enums\ProductDiscountType;
 use App\Models\ProductDiscount;
+use App\Support\Presentation;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
@@ -35,7 +36,7 @@ class ProductDiscountsManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([TextColumn::make('type')->formatStateUsing(fn (ProductDiscountType $state) => $state->name), TextColumn::make('value'), TextColumn::make('starts_at')->dateTime(timezone: 'Asia/Tashkent'), TextColumn::make('ends_at')->dateTime(timezone: 'Asia/Tashkent'), IconColumn::make('is_active')->boolean()])
+        return $table->columns([TextColumn::make('type')->formatStateUsing(fn (ProductDiscountType $state) => Presentation::status($state)), TextColumn::make('value'), TextColumn::make('starts_at')->dateTime(timezone: 'Asia/Tashkent'), TextColumn::make('ends_at')->dateTime(timezone: 'Asia/Tashkent'), IconColumn::make('is_active')->boolean()])
 
             ->headerActions([
                 CreateAction::make()->using(fn (array $data, Action $action) => CatalogFields::save(new ProductDiscount, [

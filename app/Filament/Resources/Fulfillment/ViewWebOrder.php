@@ -24,18 +24,25 @@ class ViewWebOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         $labels = [
-            OrderStatus::Confirmed->value => 'Confirm order',
-            OrderStatus::Processing->value => 'Start preparing',
-            OrderStatus::Shipped->value => 'Mark dispatched',
+            OrderStatus::Confirmed->value => 'Buyurtmani tasdiqlash',
+            OrderStatus::Processing->value => 'Tayyorlashni boshlash',
+            OrderStatus::Shipped->value => 'Jo‘natilgan deb belgilash',
             OrderStatus::Completed->value => $this->getRecord()->payment_condition === OrderPaymentCondition::Prepaid
-                ? 'Confirm delivery' : 'Confirm delivery and cash received',
-            OrderStatus::Cancelled->value => 'Cancel order',
+                ? 'Yetkazilganini tasdiqlash' : 'Yetkazilganini va naqd to‘lovni tasdiqlash',
+            OrderStatus::Cancelled->value => 'Buyurtmani bekor qilish',
         ];
 
         return array_map(fn (OrderStatus $target) => Action::make($target->name)
             ->label($labels[$target->value])
             ->authorize('manageFulfillment')
             ->requiresConfirmation()
+            ->modalDescription(match ($target) {
+                OrderStatus::Shipped => 'Band qilingan birliklar jismoniy qoldiqdan chiqadi.',
+                OrderStatus::Cancelled => 'Band qilingan qoldiq bo‘shatiladi. Jo‘natilgan buyurtma bekor qilinmaydi.',
+                OrderStatus::Completed => $this->getRecord()->payment_condition === OrderPaymentCondition::Prepaid
+                    ? 'Yetkazib berish yakunlanadi.' : 'Faqat naqd pul amalda qabul qilingach tasdiqlang.',
+                default => 'Buyurtma holati va o‘zgarish vaqti tarixga yoziladi.',
+            })
             ->action(function () use ($target): void {
                 try {
                     app(FulfillOrder::class)->transition(Filament::auth()->user(), $this->getRecord(), $target);

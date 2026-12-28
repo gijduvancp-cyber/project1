@@ -40,7 +40,7 @@
 <section class="panel">
 <h2>Buyurtma berish</h2>
 <p><strong>Taxminiy jami {{ $money((string) $estimate) }}</strong></p>
-<p class="muted">Buyurtma vaqtida joriy narx va mavjudlik tekshiriladi. Savatdagi mahsulotlar band qilinmaydi.</p>
+<p class="muted">Savat qoldiqni band qilmaydi. Buyurtma yuborilganda narx va miqdor qayta tekshiriladi. Xato chiqsa, savatdagi miqdorni tahrirlab qayta urinib ko‘ring.</p>
 <form method="post" data-submit-once action="{{ route('store.checkout') }}">@csrf
 <label>Qabul qiluvchi<input autocomplete="name" name="recipient_name" maxlength="150" value="{{ old('recipient_name', auth('customer')->user()?->name) }}" required></label>
 <label>Telefon, davlat kodi bilan<input autocomplete="tel" name="phone" type="tel" maxlength="16" value="{{ old('phone', auth('customer')->user()?->phone) }}" required></label>
@@ -55,7 +55,7 @@
 @endauth
 </select></label>
 @guest('customer') @if(\App\Domain\Payments\PaymentOrder::enabled('payme') || \App\Domain\Payments\PaymentOrder::enabled('click'))
-<p><a href="{{ route('customer.login',['next'=>'cart']) }}">Onlayn to‘lov uchun kiring</a></p>
+<p><a href="{{ route('customer.login',['next'=>'cart']) }}">Payme yoki Click orqali to‘lash uchun kiring. Savatingiz saqlanadi.</a></p>
 @endif @endguest
 <button type="submit">Buyurtmani yuborish</button>
 </form></section>

@@ -13,7 +13,7 @@
 </section>
 <section class="panel shift-close">
 <h2>Smenalar</h2>
-<div class="table-scroll"><table><thead><tr><th>Kassa</th><th>Kassir</th><th>Ochilgan</th><th>Yopilgan</th><th>Boshlang‘ich</th><th>Kutilgan</th><th>Sanab olingan</th><th>Farq</th></tr></thead>
+<div class="table-scroll"><table><thead><tr><th>Kassa</th><th>Kassir</th><th>Ochilgan</th><th>Yopilgan</th><th>Boshlang‘ich</th><th>Hisoblangan kassa naqd puli</th><th>Sanalgan kassa naqd puli</th><th>Farq</th></tr></thead>
 <tbody>@forelse($shifts as $shift)
 <tr><td>{{ $shift->cashRegister->name }}</td><td>{{ $shift->cashier->name }}</td>
 <td>{{ $shift->opened_at->copy()->setTimezone('Asia/Tashkent')->format('d.m.Y H:i') }}</td>
