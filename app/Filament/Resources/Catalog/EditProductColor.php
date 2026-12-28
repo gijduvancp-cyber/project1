@@ -15,6 +15,18 @@ class EditProductColor extends EditRecord
         return CatalogFields::save($record, $data, 'data');
     }
 
+    public function getBreadcrumbs(): array
+    {
+        $color = $this->getRecord();
+        $color->loadMissing(['product', 'color']);
+
+        return [
+            ProductResource::getUrl() => 'Products',
+            ProductResource::getUrl('edit', ['record' => $color->product_id]) => $color->product->name,
+            $color->color->name,
+        ];
+    }
+
     protected function getHeaderActions(): array
     {
         return [Action::make('product')->label('Back to product')->url(fn () => ProductResource::getUrl('edit', ['record' => $this->getRecord()->product_id]))];
