@@ -6,7 +6,9 @@
     <meta name="robots" content="noindex,nofollow">
     <title>@yield('title') · ADETTO</title>
     <link rel="stylesheet" href="{{ asset('fonts/filament/filament/inter/index.css') }}">
-    @vite('resources/css/filament/admin/theme.css')
+    @if (file_exists(public_path('build/manifest.json')))
+        @vite('resources/css/filament/admin/theme.css')
+    @endif
     <script>
         const preference = localStorage.getItem('filament:theme:mode') ?? 'system';
         const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
