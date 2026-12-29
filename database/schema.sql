@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS `users` (
     UNIQUE KEY uq_users_email (email),
     CHECK (phone IS NOT NULL OR email IS NOT NULL),
     CHECK (is_active IN (0,1))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `roles` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS `roles` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_roles_guard (name, guard_name)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `permissions` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS `permissions` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_permissions_guard (name, guard_name)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `model_has_roles` (
     role_id BIGINT UNSIGNED NOT NULL,
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS `model_has_roles` (
     PRIMARY KEY (role_id, model_id, model_type),
     KEY ix_model_roles (model_id, model_type),
     FOREIGN KEY (role_id) REFERENCES `roles` (id) ON DELETE CASCADE
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `model_has_permissions` (
     permission_id BIGINT UNSIGNED NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS `model_has_permissions` (
     PRIMARY KEY (permission_id, model_id, model_type),
     KEY ix_model_permissions (model_id, model_type),
     FOREIGN KEY (permission_id) REFERENCES `permissions` (id) ON DELETE CASCADE
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `role_has_permissions` (
     permission_id BIGINT UNSIGNED NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS `role_has_permissions` (
     KEY ix_role_permissions_role (role_id),
     FOREIGN KEY (permission_id) REFERENCES `permissions` (id) ON DELETE CASCADE,
     FOREIGN KEY (role_id) REFERENCES `roles` (id) ON DELETE CASCADE
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `addresses` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS `addresses` (
     KEY ix_addresses_user_default (user_id, is_default),
     FOREIGN KEY (user_id) REFERENCES `users` (id) ON DELETE CASCADE,
     CHECK (is_default IN (0,1))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `otp_codes` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS `otp_codes` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     KEY ix_otp_phone_purpose (phone, purpose, expires_at),
     KEY ix_otp_expiry (expires_at)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `categories` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
     UNIQUE KEY uq_categories_slug (slug),
     KEY ix_categories_parent_active (parent_id, is_active, sort_order),
     FOREIGN KEY (parent_id) REFERENCES `categories` (id)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `brands` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS `brands` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_brands_slug (slug)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `colors` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS `colors` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_colors_name (name)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `sizes` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -139,7 +139,7 @@ CREATE TABLE IF NOT EXISTS `sizes` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_sizes_name (name)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `products` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -162,7 +162,7 @@ CREATE TABLE IF NOT EXISTS `products` (
     FOREIGN KEY (brand_id) REFERENCES `brands` (id) ON DELETE SET NULL,
     CHECK (base_price >= 0),
     CHECK (is_active IN (0,1) AND is_published IN (0,1))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `product_colors` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -174,7 +174,7 @@ CREATE TABLE IF NOT EXISTS `product_colors` (
     UNIQUE KEY uq_product_color (product_id, color_id),
     FOREIGN KEY (product_id) REFERENCES `products` (id),
     FOREIGN KEY (color_id) REFERENCES `colors` (id)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `product_images` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -190,7 +190,7 @@ CREATE TABLE IF NOT EXISTS `product_images` (
     KEY ix_images_color_sort (product_color_id, sort_order, id),
     FOREIGN KEY (product_color_id) REFERENCES `product_colors` (id) ON DELETE CASCADE,
     CHECK (is_primary IN (0,1))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `product_variants` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -209,7 +209,7 @@ CREATE TABLE IF NOT EXISTS `product_variants` (
     FOREIGN KEY (size_id) REFERENCES `sizes` (id),
     CHECK (price_override IS NULL OR price_override >= 0),
     CHECK (is_active IN (0,1))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `product_discounts` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -226,7 +226,7 @@ CREATE TABLE IF NOT EXISTS `product_discounts` (
     CHECK (type IN (1,2)),
     CHECK (value > 0 AND (type <> 1 OR value <= 100)),
     CHECK (ends_at IS NULL OR ends_at > starts_at)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `inventory` (
     product_variant_id BIGINT UNSIGNED PRIMARY KEY,
@@ -239,7 +239,7 @@ CREATE TABLE IF NOT EXISTS `inventory` (
     FOREIGN KEY (product_variant_id) REFERENCES `product_variants` (id),
     CHECK (reserved_quantity + offline_allocated_quantity <= quantity),
     CHECK (average_cost >= 0)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `suppliers` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -251,7 +251,7 @@ CREATE TABLE IF NOT EXISTS `suppliers` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     KEY ix_suppliers_name (name)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `stock_receipts` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -271,7 +271,7 @@ CREATE TABLE IF NOT EXISTS `stock_receipts` (
     FOREIGN KEY (received_by) REFERENCES `users` (id),
     CHECK (total_cost >= 0),
     CHECK (status IN (1,2,3))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `stock_receipt_items` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -286,7 +286,7 @@ CREATE TABLE IF NOT EXISTS `stock_receipt_items` (
     FOREIGN KEY (product_variant_id) REFERENCES `product_variants` (id),
     CHECK (quantity > 0),
     CHECK (unit_cost >= 0)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `stock_movements` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -310,7 +310,7 @@ CREATE TABLE IF NOT EXISTS `stock_movements` (
     CHECK (unit_cost >= 0),
     CHECK (type IN (1,2,3,4,5)),
     CHECK ((reference_type IS NULL) = (reference_id IS NULL))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `cash_registers` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -320,7 +320,7 @@ CREATE TABLE IF NOT EXISTS `cash_registers` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_cash_register_code (code)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `pos_devices` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -335,7 +335,7 @@ CREATE TABLE IF NOT EXISTS `pos_devices` (
     UNIQUE KEY uq_pos_device_uuid (uuid),
     UNIQUE KEY uq_pos_device_register (id, cash_register_id),
     FOREIGN KEY (cash_register_id) REFERENCES `cash_registers` (id)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `cashier_sessions` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -365,7 +365,7 @@ CREATE TABLE IF NOT EXISTS `cashier_sessions` (
     CHECK (status IN (1,2)),
     CHECK ((status = 1 AND closed_at IS NULL) OR (status = 2 AND closed_at IS NOT NULL AND closing_cash IS NOT NULL)),
     CHECK (closed_at IS NULL OR closed_at >= opened_at)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `cash_movements` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -383,7 +383,7 @@ CREATE TABLE IF NOT EXISTS `cash_movements` (
     FOREIGN KEY (user_id) REFERENCES `users` (id),
     CHECK (type IN (1,2)),
     CHECK (amount > 0)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `offline_allocations` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -408,7 +408,7 @@ CREATE TABLE IF NOT EXISTS `offline_allocations` (
     CHECK (unit_cost_snapshot >= 0),
     CHECK (status IN (1,2)),
     CHECK (closed_at IS NULL OR closed_at >= allocated_at)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `pos_sync_operations` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -430,7 +430,7 @@ CREATE TABLE IF NOT EXISTS `pos_sync_operations` (
     FOREIGN KEY (pos_device_id) REFERENCES `pos_devices` (id),
     CHECK (sequence_number > 0),
     CHECK (status IN (1,2,3))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `carts` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -441,7 +441,7 @@ CREATE TABLE IF NOT EXISTS `carts` (
     UNIQUE KEY uq_cart_user (user_id),
     UNIQUE KEY uq_cart_session (session_token),
     FOREIGN KEY (user_id) REFERENCES `users` (id) ON DELETE CASCADE
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `cart_items` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -454,7 +454,7 @@ CREATE TABLE IF NOT EXISTS `cart_items` (
     FOREIGN KEY (cart_id) REFERENCES `carts` (id) ON DELETE CASCADE,
     FOREIGN KEY (product_variant_id) REFERENCES `product_variants` (id),
     CHECK (quantity > 0)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `orders` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -494,7 +494,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
     CHECK (payment_condition IN (1,2,3)),
     CHECK (payment_status BETWEEN 0 AND 5),
     CHECK (subtotal >= 0 AND discount_total >= 0 AND discount_total <= subtotal AND delivery_fee >= 0 AND total = subtotal - discount_total + delivery_fee)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `order_items` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -522,7 +522,7 @@ CREATE TABLE IF NOT EXISTS `order_items` (
     FOREIGN KEY (offline_allocation_id, product_variant_id) REFERENCES `offline_allocations` (id, product_variant_id),
     CHECK (line_number > 0 AND quantity > 0),
     CHECK (unit_price >= 0 AND unit_cost >= 0 AND discount_amount >= 0 AND discount_amount <= unit_price * quantity AND total = unit_price * quantity - discount_amount)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `order_status_histories` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -537,7 +537,7 @@ CREATE TABLE IF NOT EXISTS `order_status_histories` (
     FOREIGN KEY (changed_by) REFERENCES `users` (id),
     CHECK (old_status IS NULL OR old_status BETWEEN 1 AND 8),
     CHECK (new_status BETWEEN 1 AND 8)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `deliveries` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -557,7 +557,7 @@ CREATE TABLE IF NOT EXISTS `deliveries` (
     KEY ix_delivery_status (status, created_at),
     FOREIGN KEY (order_id) REFERENCES `orders` (id),
     CHECK (status BETWEEN 1 AND 5)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `stock_reservations` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -575,7 +575,7 @@ CREATE TABLE IF NOT EXISTS `stock_reservations` (
     FOREIGN KEY (product_variant_id) REFERENCES `product_variants` (id),
     CHECK (quantity > 0),
     CHECK (status BETWEEN 1 AND 4)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `returns` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -600,7 +600,7 @@ CREATE TABLE IF NOT EXISTS `returns` (
     CHECK (type IN (1,2)),
     CHECK (status BETWEEN 1 AND 3),
     CHECK (total_amount >= 0)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `return_items` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -621,7 +621,7 @@ CREATE TABLE IF NOT EXISTS `return_items` (
     CHECK (refund_amount >= 0),
     CHECK (`condition` IN (1,2)),
     CHECK (restock IN (0,1) AND (restock = 0 OR `condition` = 1))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `payments` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -643,7 +643,7 @@ CREATE TABLE IF NOT EXISTS `payments` (
     CHECK (amount > 0),
     CHECK (method BETWEEN 1 AND 4),
     CHECK (status BETWEEN 1 AND 4)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `payment_transactions` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -658,7 +658,7 @@ CREATE TABLE IF NOT EXISTS `payment_transactions` (
     FOREIGN KEY (payment_id) REFERENCES `payments` (id),
     CHECK (provider IN (1,2)),
     CHECK (status BETWEEN 1 AND 4)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `refunds` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -682,7 +682,7 @@ CREATE TABLE IF NOT EXISTS `refunds` (
     FOREIGN KEY (cashier_session_id) REFERENCES `cashier_sessions` (id),
     CHECK (amount > 0),
     CHECK (status BETWEEN 1 AND 4)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `expense_categories` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -691,7 +691,7 @@ CREATE TABLE IF NOT EXISTS `expense_categories` (
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_expense_category_name (name)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `expenses` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -709,7 +709,7 @@ CREATE TABLE IF NOT EXISTS `expenses` (
     FOREIGN KEY (user_id) REFERENCES `users` (id),
     FOREIGN KEY (cashier_session_id) REFERENCES `cashier_sessions` (id),
     CHECK (amount > 0)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `settings` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -720,7 +720,7 @@ CREATE TABLE IF NOT EXISTS `settings` (
         updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_settings_key (`key`),
     CHECK (type BETWEEN 1 AND 5)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `audit_logs` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -737,19 +737,19 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
     KEY ix_audit_date (created_at, id),
     FOREIGN KEY (user_id) REFERENCES `users` (id),
     CHECK ((subject_type IS NULL) = (subject_id IS NULL))
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `migrations` (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     migration VARCHAR(255) NOT NULL,
     batch INT NOT NULL
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
     email VARCHAR(255) PRIMARY KEY,
     token VARCHAR(255) NOT NULL,
     created_at TIMESTAMP NULL
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `sessions` (
     `id` VARCHAR(255) NOT NULL PRIMARY KEY,
@@ -760,21 +760,21 @@ CREATE TABLE IF NOT EXISTS `sessions` (
     last_activity INT NOT NULL,
     KEY sessions_user_id_index (user_id),
     KEY sessions_last_activity_index (last_activity)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `cache` (
     `key` VARCHAR(255) PRIMARY KEY,
     value MEDIUMTEXT NOT NULL,
     expiration INT NOT NULL,
     KEY ix_cache_expiration (expiration)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `cache_locks` (
     `key` VARCHAR(255) PRIMARY KEY,
     owner VARCHAR(255) NOT NULL,
     expiration INT NOT NULL,
     KEY ix_cache_locks_expiration (expiration)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `jobs` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -785,7 +785,7 @@ CREATE TABLE IF NOT EXISTS `jobs` (
     available_at INT UNSIGNED NOT NULL,
     created_at INT UNSIGNED NOT NULL,
     KEY jobs_queue_index (queue)
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `job_batches` (
     `id` VARCHAR(255) PRIMARY KEY,
@@ -798,7 +798,7 @@ CREATE TABLE IF NOT EXISTS `job_batches` (
     cancelled_at INT NULL,
     created_at INT NOT NULL,
     finished_at INT NULL
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `failed_jobs` (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -808,4 +808,4 @@ CREATE TABLE IF NOT EXISTS `failed_jobs` (
     payload LONGTEXT NOT NULL,
     exception LONGTEXT NOT NULL,
     failed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -11,10 +11,12 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -36,7 +38,18 @@ class AdminPanelProvider extends PanelProvider
             ->colors(['primary' => Color::Indigo])
             ->sidebarCollapsibleOnDesktop()
             ->darkMode()
-            ->navigationGroups(['Mahsulotlar', 'Ombor', 'Savdo', 'Moliya', 'Foydalanuvchilar'])
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->assets([
+                Js::make('adet-admin-sidebar', resource_path('js/filament/admin-sidebar.js')),
+            ])
+            ->navigationGroups([
+                NavigationGroup::make('Mahsulotlar')->collapsed(),
+                NavigationGroup::make('Ombor')->collapsed(),
+                NavigationGroup::make('Savdo')->collapsed(),
+                NavigationGroup::make('Moliya')->collapsed(),
+                NavigationGroup::make('Foydalanuvchilar')->collapsed(),
+                NavigationGroup::make('Sozlamalar')->collapsed(),
+            ])
             ->widgets([StoreOverview::class])
             ->navigationItems([
                 NavigationItem::make('Xodimlarni boshqarish')->group('Foydalanuvchilar')

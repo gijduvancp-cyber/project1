@@ -52,7 +52,7 @@ JOIN product_colors pc ON pc.id=pv.product_color_id WHERE pc.product_id=@product
 INSERT INTO suppliers (name,notes) VALUES ('Demo supplier','Fictional example; no real supplier contact data.');
 SET @supplier = LAST_INSERT_ID();
 INSERT INTO stock_receipts (uuid,supplier_id,reference_number,received_by,total_cost,status,received_at)
-VALUES (UUID_TO_BIN(UUID()),@supplier,'DEMO-RECEIPT-001',@cashier,2720000,2,@demo_sale - INTERVAL 1 DAY);
+VALUES (UNHEX(REPLACE(UUID(), '-', '')),@supplier,'DEMO-RECEIPT-001',@cashier,2720000,2,@demo_sale - INTERVAL 1 DAY);
 SET @receipt = LAST_INSERT_ID();
 INSERT INTO stock_receipt_items (stock_receipt_id,product_variant_id,quantity,unit_cost)
 SELECT @receipt,id,CASE sku WHEN 'DEMO-TS-BK-S' THEN 10 WHEN 'DEMO-TS-BK-L' THEN 7 WHEN 'DEMO-TS-WH-S' THEN 5 WHEN 'DEMO-TS-WH-M' THEN 8 ELSE 4 END,80000
@@ -60,34 +60,34 @@ FROM product_variants WHERE sku IN ('DEMO-TS-BK-S','DEMO-TS-BK-L','DEMO-TS-WH-S'
 UPDATE inventory i JOIN stock_receipt_items sri ON sri.product_variant_id=i.product_variant_id AND sri.stock_receipt_id=@receipt
 SET i.quantity=sri.quantity,i.average_cost=sri.unit_cost;
 INSERT INTO stock_movements (uuid,product_variant_id,type,quantity_change,unit_cost,reference_type,reference_id,user_id,occurred_at)
-SELECT UUID_TO_BIN(UUID()),product_variant_id,1,quantity,unit_cost,'stock_receipt_item',id,@cashier,@demo_sale - INTERVAL 1 DAY
+SELECT UNHEX(REPLACE(UUID(), '-', '')),product_variant_id,1,quantity,unit_cost,'stock_receipt_item',id,@cashier,@demo_sale - INTERVAL 1 DAY
 FROM stock_receipt_items WHERE stock_receipt_id=@receipt;
 
 INSERT INTO cash_registers (name,code,is_active) VALUES ('Demo register','DEMO-POS',0);
 SET @register = LAST_INSERT_ID();
 INSERT INTO pos_devices (uuid,cash_register_id,name,last_synced_at,is_active)
-VALUES (UUID_TO_BIN(UUID()),@register,'Demo POS device',@demo_sale,0);
+VALUES (UNHEX(REPLACE(UUID(), '-', '')),@register,'Demo POS device',@demo_sale,0);
 SET @device = LAST_INSERT_ID();
 INSERT INTO cashier_sessions (uuid,cash_register_id,cashier_id,pos_device_id,opening_cash,closing_cash,expected_cash,opened_at,closed_at,status)
-VALUES (UUID_TO_BIN(UUID()),@register,@cashier,@device,100000,235000,235000,@demo_sale - INTERVAL 1 HOUR,@demo_sale + INTERVAL 1 HOUR,2);
+VALUES (UNHEX(REPLACE(UUID(), '-', '')),@register,@cashier,@device,100000,235000,235000,@demo_sale - INTERVAL 1 HOUR,@demo_sale + INTERVAL 1 HOUR,2);
 SET @session = LAST_INSERT_ID();
 
 INSERT INTO orders (uuid,order_number,created_by,cashier_session_id,source,status,payment_condition,payment_status,subtotal,discount_total,delivery_fee,total,sold_at,occurred_at,created_at)
-VALUES (UUID_TO_BIN(UUID()),'DEMO-POS-001',@cashier,@session,3,5,3,3,150000,15000,0,135000,@demo_sale,@demo_sale,@demo_sale);
+VALUES (UNHEX(REPLACE(UUID(), '-', '')),'DEMO-POS-001',@cashier,@session,3,5,3,3,150000,15000,0,135000,@demo_sale,@demo_sale,@demo_sale);
 SET @sale = LAST_INSERT_ID();
 INSERT INTO order_items (order_id,line_number,product_variant_id,product_name,color_name,size_name,sku,quantity,unit_price,unit_cost,discount_amount,total)
 VALUES (@sale,1,@sale_variant,'Demo Classic T-shirt','Qora','S','DEMO-TS-BK-S',1,150000,80000,15000,135000);
 SET @sale_item = LAST_INSERT_ID();
 UPDATE inventory SET quantity=quantity-1 WHERE product_variant_id=@sale_variant;
 INSERT INTO stock_movements (uuid,product_variant_id,type,quantity_change,unit_cost,reference_type,reference_id,user_id,occurred_at)
-VALUES (UUID_TO_BIN(UUID()),@sale_variant,2,-1,80000,'order_item',@sale_item,@cashier,@demo_sale);
+VALUES (UNHEX(REPLACE(UUID(), '-', '')),@sale_variant,2,-1,80000,'order_item',@sale_item,@cashier,@demo_sale);
 INSERT INTO order_status_histories (order_id,old_status,new_status,changed_by,created_at)
 VALUES (@sale,NULL,5,@cashier,@demo_sale);
 INSERT INTO payments (uuid,order_id,cashier_session_id,method,amount,status,paid_at)
-VALUES (UUID_TO_BIN(UUID()),@sale,@session,1,135000,2,@demo_sale);
+VALUES (UNHEX(REPLACE(UUID(), '-', '')),@sale,@session,1,135000,2,@demo_sale);
 
 INSERT INTO orders (uuid,order_number,customer_id,source,status,payment_condition,payment_status,subtotal,discount_total,delivery_fee,total)
-VALUES (UUID_TO_BIN(UUID()),'DEMO-WEB-001',@customer,1,1,1,0,150000,15000,20000,155000);
+VALUES (UNHEX(REPLACE(UUID(), '-', '')),'DEMO-WEB-001',@customer,1,1,1,0,150000,15000,20000,155000);
 SET @online = LAST_INSERT_ID();
 INSERT INTO order_items (order_id,line_number,product_variant_id,product_name,color_name,size_name,sku,quantity,unit_price,unit_cost,discount_amount,total)
 VALUES (@online,1,@reserved_variant,'Demo Classic T-shirt','Oq','M','DEMO-TS-WH-M',1,150000,80000,15000,135000);
