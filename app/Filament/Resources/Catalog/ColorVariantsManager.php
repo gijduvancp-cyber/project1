@@ -19,6 +19,8 @@ class ColorVariantsManager extends RelationManager
 {
     protected static string $relationship = 'variants';
 
+    protected static ?string $title = 'Variantlar';
+
     public function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -32,7 +34,7 @@ class ColorVariantsManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([TextColumn::make('size.name'), TextColumn::make('sku')->searchable(), TextColumn::make('barcode')->searchable(), TextColumn::make('effective_base_price')->label('Amaldagi asosiy narx'), IconColumn::make('is_active')->boolean()])
+        return $table->columns([TextColumn::make('size.name')->label('Razmer'), TextColumn::make('sku')->searchable(), TextColumn::make('barcode')->searchable(), TextColumn::make('effective_base_price')->label('Amaldagi asosiy narx'), IconColumn::make('is_active')->label('Faol')->boolean()])
 
             ->modifyQueryUsing(fn ($query) => $query->with('productColor.product'))
             ->headerActions([

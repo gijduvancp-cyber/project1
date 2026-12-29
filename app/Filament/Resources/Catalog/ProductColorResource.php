@@ -21,7 +21,7 @@ class ProductColorResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('color_id')->label('Color')->options(fn () => Color::orderBy('name')->pluck('name', 'id'))->searchable()->disabled(),
+            Select::make('color_id')->label('Rang')->options(fn () => Color::orderBy('name')->pluck('name', 'id'))->searchable()->disabled(),
             CatalogFields::sortOrder(),
         ]);
     }
