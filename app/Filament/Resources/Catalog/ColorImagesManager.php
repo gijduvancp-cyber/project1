@@ -38,7 +38,7 @@ class ColorImagesManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([ImageColumn::make('path')->label('Rasm')->disk(config('catalog.image_disk'))->visibility('public'), TextColumn::make('alt_text')->label('Rasm tavsifi'), TextColumn::make('sort_order')->label('Tartib')->sortable(), IconColumn::make('is_primary')->label('Asosiy rasm')->boolean()])
+        return $table->modelLabel('rasm')->columns([ImageColumn::make('path')->label('Rasm')->disk(config('catalog.image_disk'))->visibility('public'), TextColumn::make('alt_text')->label('Rasm tavsifi'), TextColumn::make('sort_order')->label('Tartib')->sortable(), IconColumn::make('is_primary')->label('Asosiy rasm')->boolean()])
             ->defaultSort('sort_order')
 
             ->headerActions([

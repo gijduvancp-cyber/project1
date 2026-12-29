@@ -28,6 +28,7 @@ class StoreOverview extends Widget
         $day = ReportPeriod::fromDates($today, $today);
         $report = app(ManagementReport::class);
         $stats = $charts = $lists = [];
+        $bestSellersHeading = 'O‘tgan oy eng ko‘p sotilgan mahsulotlar';
 
         if (AdminUi::allows('reports.view')) {
             $stats['Bugungi hisobga olingan savdo'] = Presentation::money($report->totals($day)->amount);
@@ -40,7 +41,7 @@ class StoreOverview extends Widget
             )->reverse()->pluck('amount', 'period')->all();
             $charts['Joriy oy savdo kanallari'] = $report->bySource($month)
                 ->mapWithKeys(fn ($row) => [AdminUi::label(OrderSource::from($row->source)) => $row->amount])->all();
-            $charts['O‘tgan oy eng ko‘p sotilgan mahsulotlar'] = $report->bestSellers(
+            $charts[$bestSellersHeading] = $report->bestSellers(
                 ReportPeriod::fromDates($monthStart->copy()->subMonthNoOverflow()->toDateString(), $monthStart->copy()->subDay()->toDateString())
             )->take(8)->mapWithKeys(fn ($row) => [$row->name.' #'.$row->id => $row->retained_units])->all();
         }
@@ -69,6 +70,6 @@ class StoreOverview extends Widget
                 ->latest('sold_at')->limit(8)->pluck('total', 'order_number')->map(fn ($amount) => Presentation::money($amount))->all();
         }
 
-        return compact('stats', 'charts', 'lists');
+        return compact('stats', 'charts', 'lists', 'bestSellersHeading');
     }
 }

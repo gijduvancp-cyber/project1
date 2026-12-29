@@ -12,7 +12,10 @@
                 <div class="adet-chart-scroll space-y-2" tabindex="0" role="region" aria-label="{{ $title }}">
                     @forelse ($values as $label => $value)
                         <div>
-                            <div class="flex justify-between gap-2 text-sm"><span>{{ $label }}</span><span class="tabular-nums">{{ $value }}</span></div>
+                            <div class="flex justify-between gap-2 text-sm">
+                                <span>{{ $label }}</span>
+                                <span class="text-end">{{ $title === $bestSellersHeading ? $value : \App\Support\Presentation::money($value) }}</span>
+                            </div>
                             <progress class="adet-progress" aria-label="{{ $label }}" value="{{ $value }}" max="{{ $maximum }}">{{ $value }}</progress>
                         </div>
                     @empty
