@@ -5,7 +5,7 @@
 <article class="product-card">
 <div class="card-media">
 <a class="media" href="{{ route('store.product', $product->slug) }}">
-@if ($image)
+@if ($image && Storage::disk(config('catalog.image_disk'))->exists($image->path))
 <img src="{{ Storage::disk(config('catalog.image_disk'))->url($image->path) }}" alt="{{ $image->alt_text ?: $product->name }}" loading="lazy" width="360" height="480">
 @else
 <span>Rasm mavjud emas</span>
