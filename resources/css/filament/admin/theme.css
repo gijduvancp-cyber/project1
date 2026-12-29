@@ -1,7 +1,9 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import './design-system.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/operations/**/*';
 
 /*
  * Hide the sidebar scrollbar visually without disabling its scroll behavior.

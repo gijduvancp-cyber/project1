@@ -1,0 +1,483 @@
+/* Shared by the Filament panel and standalone admin operations routes. */
+:where(.fi-panel-admin, .adet-admin) {
+    color-scheme: light;
+    --admin-font: "Inter Variable", system-ui, sans-serif;
+    --admin-primary: #4338ca;
+    --admin-action: #4338ca;
+    --admin-action-hover: #3730a3;
+    --admin-page: #f5f6fa;
+    --admin-surface: #fff;
+    --admin-elevated: #fafafe;
+    --admin-text: #172033;
+    --admin-muted: #535d71;
+    --admin-border: #dce1eb;
+    --admin-control-border: #8993a8;
+    --admin-focus: #4f46e5;
+    --admin-selected: #eef0ff;
+    --admin-success: #166534;
+    --admin-success-bg: #ecfdf3;
+    --admin-warning: #854d0e;
+    --admin-warning-bg: #fffbeb;
+    --admin-danger: #a51d28;
+    --admin-danger-bg: #fff1f2;
+    --admin-info: #1e40af;
+    --admin-info-bg: #eff6ff;
+    --admin-radius: .875rem;
+    --admin-control-radius: .5rem;
+    --admin-shadow: 0 2px 6px rgb(18 26 54 / 5%);
+    --admin-transition: 140ms ease;
+
+    background: var(--admin-page);
+    color: var(--admin-text);
+    font-family: var(--admin-font);
+    font-variant-numeric: tabular-nums;
+}
+
+.dark :where(.fi-panel-admin, .adet-admin) {
+    color-scheme: dark;
+    --admin-primary: #b8c1ff;
+    --admin-action: #4f46e5;
+    --admin-action-hover: #4338ca;
+    --admin-page: #10131c;
+    --admin-surface: #191e2b;
+    --admin-elevated: #202636;
+    --admin-text: #edf0f8;
+    --admin-muted: #b4bdd1;
+    --admin-border: #343e52;
+    --admin-control-border: #7c89a4;
+    --admin-focus: #a5b4fc;
+    --admin-selected: #292e51;
+    --admin-success: #a7f3c2;
+    --admin-success-bg: #143629;
+    --admin-warning: #fde68a;
+    --admin-warning-bg: #382c16;
+    --admin-danger: #fecaca;
+    --admin-danger-bg: #42232d;
+    --admin-info: #bfdbfe;
+    --admin-info-bg: #1e304d;
+    --admin-shadow: 0 2px 6px rgb(0 0 0 / 16%);
+}
+
+.fi-panel-admin.fi-body {
+    background: var(--admin-page);
+    color: var(--admin-text);
+}
+
+.fi-panel-admin :is(.fi-sidebar, .fi-sidebar-header, .fi-topbar, .fi-simple-main, .fi-section, .fi-ta-ctn, .fi-dropdown-panel, .fi-modal-window, .fi-no-notification) {
+    background: var(--admin-surface);
+    --tw-ring-color: var(--admin-border);
+}
+
+.fi-panel-admin :is(.fi-simple-main, .fi-section, .fi-ta-ctn, .fi-modal-window, .fi-no-notification) {
+    border-radius: var(--admin-radius);
+}
+
+.fi-panel-admin :is(.fi-section, .fi-ta-ctn, .fi-simple-main) {
+    box-shadow: inset 0 0 0 1px var(--admin-border), var(--admin-shadow);
+}
+
+.fi-panel-admin :is(.fi-sidebar, .fi-topbar, .fi-sidebar-header, .fi-section-header, .fi-ta-header, .fi-ta-cell, .fi-pagination, .fi-modal-footer) {
+    border-color: var(--admin-border);
+}
+
+.fi-panel-admin :is(.fi-ta-header-cell, .fi-ta-empty-state) {
+    background: var(--admin-elevated);
+}
+
+.fi-panel-admin :is(.fi-header-heading, .fi-simple-header-heading, .fi-section-header-heading, .fi-modal-heading) {
+    color: var(--admin-text);
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+
+.fi-panel-admin :is(.fi-sidebar-group-label, .fi-section-header-description, .fi-simple-header-subheading, .fi-ta-empty-state-description, .fi-fo-field-wrp-hint) {
+    color: var(--admin-muted);
+}
+
+.fi-panel-admin :is(.fi-sidebar-item-btn, .fi-sidebar-group-btn, .fi-btn, .fi-icon-btn) {
+    border-radius: var(--admin-control-radius);
+    transition: background-color var(--admin-transition), color var(--admin-transition);
+}
+
+.fi-panel-admin :is(.fi-sidebar-item-btn:hover, .fi-sidebar-group-btn:hover) {
+    background: var(--admin-elevated);
+}
+
+.fi-panel-admin .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: var(--admin-selected);
+    color: var(--admin-primary);
+}
+
+.fi-panel-admin .fi-sidebar-item-label {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.fi-panel-admin :is(.fi-tabs, .fi-fo-file-upload .filepond--root) {
+    border-radius: var(--admin-control-radius);
+    background: var(--admin-elevated);
+    --tw-ring-color: var(--admin-border);
+}
+
+.fi-panel-admin .fi-tabs-item.fi-active {
+    background: var(--admin-selected);
+}
+
+.fi-panel-admin .fi-badge {
+    border-radius: .375rem;
+    font-weight: 650;
+}
+
+.fi-panel-admin .fi-input-wrp {
+    border-radius: var(--admin-control-radius);
+}
+
+:where(.fi-panel-admin, .adet-admin) :is(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--admin-focus);
+    outline-offset: 2px;
+}
+
+.fi-panel-admin .fi-input-wrp:focus-within {
+    outline: 2px solid var(--admin-focus);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-panel-admin :is(.fi-sidebar, .fi-main-ctn, .fi-modal-window, .fi-dropdown-panel) {
+        transition-duration: 0ms !important;
+    }
+}
+
+/* Components available to Blade views inside or outside the Filament shell. */
+.adet-muted {
+    color: var(--admin-muted);
+}
+
+.adet-metric {
+    font-size: clamp(1.2rem, 1rem + .7vw, 1.55rem);
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.adet-empty {
+    color: var(--admin-muted);
+    padding-block: .65rem;
+}
+
+.adet-chart-scroll {
+    max-height: 20rem;
+    overflow: auto;
+    padding: .2rem;
+    scrollbar-gutter: stable;
+}
+
+.adet-progress {
+    display: block;
+    width: 100%;
+    height: .6rem;
+    margin-top: .35rem;
+    accent-color: var(--admin-primary);
+}
+
+.adet-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .875rem;
+}
+
+.adet-field,
+.adet-operations label:not(.adet-check) {
+    display: grid;
+    gap: .375rem;
+    min-width: 0;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.adet-control,
+.adet-operations :is(input:not([type="hidden"], [type="checkbox"]), select, textarea) {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.625rem;
+    padding: .5rem .7rem;
+    border: 1px solid var(--admin-control-border);
+    border-radius: var(--admin-control-radius);
+    background: var(--admin-surface);
+    color: var(--admin-text);
+    font-size: .875rem;
+    font-weight: 400;
+}
+
+.adet-operations select {
+    appearance: auto;
+}
+
+.adet-operations textarea {
+    resize: vertical;
+}
+
+.adet-table-scroll {
+    max-width: 100%;
+    overflow: auto;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-control-radius);
+}
+
+.adet-table-scroll--bounded {
+    max-height: 24rem;
+    scrollbar-gutter: stable;
+}
+
+.adet-table {
+    width: 100%;
+    font-size: .875rem;
+}
+
+.adet-table :is(th, td) {
+    padding: .625rem .75rem;
+    border-bottom: 1px solid var(--admin-border);
+    text-align: start;
+    vertical-align: top;
+}
+
+.adet-table-scroll--bounded :is(th, td) {
+    padding-inline: .5rem;
+}
+
+.adet-table-scroll--bounded tbody th {
+    white-space: nowrap;
+}
+
+.adet-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--admin-elevated);
+    color: var(--admin-muted);
+    font-weight: 650;
+}
+
+.adet-table tbody th {
+    font-weight: 500;
+}
+
+.adet-table tbody tr:hover {
+    background: var(--admin-elevated);
+}
+
+.adet-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.adet-table :is(th, td).adet-number {
+    text-align: end;
+    white-space: nowrap;
+}
+
+.adet-alert {
+    --alert-ink: var(--admin-info);
+    --alert-surface: var(--admin-info-bg);
+    padding: .75rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--alert-ink) 26%, var(--alert-surface));
+    border-radius: var(--admin-control-radius);
+    background: var(--alert-surface);
+    color: var(--alert-ink);
+    overflow-wrap: anywhere;
+}
+
+.adet-alert--success { --alert-ink: var(--admin-success); --alert-surface: var(--admin-success-bg); }
+.adet-alert--warning { --alert-ink: var(--admin-warning); --alert-surface: var(--admin-warning-bg); }
+.adet-alert--danger { --alert-ink: var(--admin-danger); --alert-surface: var(--admin-danger-bg); }
+
+.adet-admin {
+    min-height: 100vh;
+    font-size: .9375rem;
+    line-height: 1.55;
+}
+
+.adet-operations-shell {
+    width: min(100%, 78rem);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+.adet-operations-bar {
+    border-bottom: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+}
+
+.adet-operations-bar .adet-operations-shell {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem 1rem;
+    padding-block: .8rem;
+}
+
+.adet-operations {
+    display: grid;
+    gap: 1rem;
+    padding-block: clamp(1rem, 3vw, 2rem);
+    overflow-wrap: anywhere;
+}
+
+.adet-operations h1 {
+    font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem);
+    font-weight: 750;
+    letter-spacing: -.028em;
+    line-height: 1.2;
+}
+
+.adet-card {
+    display: grid;
+    gap: .875rem;
+    min-width: 0;
+    padding: clamp(1rem, 2vw, 1.4rem);
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+    background: var(--admin-surface);
+    box-shadow: var(--admin-shadow);
+}
+
+.adet-card :is(h2, h3) {
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.adet-card h2 {
+    font-size: 1.15rem;
+}
+
+.adet-card > form + h2 {
+    border-top: 1px solid var(--admin-border);
+    padding-top: 1.125rem;
+}
+
+form.adet-card > button {
+    justify-self: start;
+}
+
+.adet-operations .adet-filters > label:not(.adet-check) {
+    flex: 1 1 12rem;
+}
+
+.adet-operations .adet-check {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: start;
+    gap: .625rem;
+    padding: .65rem .75rem;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-control-radius);
+    background: var(--admin-elevated);
+}
+
+.adet-check input {
+    appearance: auto;
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: .17rem;
+    accent-color: var(--admin-action);
+}
+
+.adet-operations button,
+.adet-operations-link,
+.adet-pager a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .5rem .8rem;
+    min-height: 2.625rem;
+    border: 1px solid transparent;
+    border-radius: var(--admin-control-radius);
+    font-size: .875rem;
+    font-weight: 650;
+    transition: background-color var(--admin-transition), border-color var(--admin-transition);
+}
+
+.adet-operations button {
+    background: var(--admin-action);
+    color: white;
+    cursor: pointer;
+}
+
+.adet-operations button:hover:enabled {
+    background: var(--admin-action-hover);
+}
+
+.adet-operations button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.adet-operations-link,
+.adet-pager a {
+    border-color: var(--admin-border);
+    color: var(--admin-primary);
+}
+
+.adet-operations-link:hover,
+.adet-pager a:hover {
+    background: var(--admin-selected);
+}
+
+.adet-operations a:not(.adet-operations-link, .adet-pager a) {
+    color: var(--admin-primary);
+    text-decoration: underline;
+    text-underline-offset: .18em;
+}
+
+.adet-operations details {
+    min-width: 0;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-control-radius);
+}
+
+.adet-operations summary {
+    padding: .65rem .8rem;
+    border-radius: inherit;
+    background: var(--admin-elevated);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.adet-operations details[open] > summary {
+    border-bottom: 1px solid var(--admin-border);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.adet-operations details > :not(summary) {
+    margin: .8rem;
+}
+
+.adet-operations pre {
+    color: var(--admin-muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: .8125rem;
+}
+
+.adet-operations dt {
+    font-weight: 650;
+}
+
+.adet-operations dd + dt {
+    margin-top: .55rem;
+}
+
+.adet-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(.fi-panel-admin, .adet-admin) {
+        --admin-transition: 0ms;
+    }
+}
