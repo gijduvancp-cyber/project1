@@ -38,7 +38,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors(['primary' => Color::Indigo])
             ->sidebarCollapsibleOnDesktop()
             ->darkMode()
-            ->viteTheme(file_exists(public_path('build/manifest.json')) ? 'resources/css/filament/admin/theme.css' : null)
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->assets([
                 Js::make('adet-admin-sidebar', resource_path('js/filament/admin-sidebar.js')),
             ])
