@@ -14,6 +14,7 @@
 @endif
 @if ($favicon = config('storefront.favicon')) <link rel="icon" href="{{ asset($favicon) }}"> @endif
 <link rel="stylesheet" href="{{ asset('store/site.css') }}">
+<link rel="stylesheet" href="{{ asset('store/editorial.css') }}">
 <script defer src="{{ asset('store/site.js') }}"></script>
 </head>
 <body>
@@ -32,7 +33,7 @@
 @endforeach
 </nav></details>
 <a class="brand" href="{{ route('store.home') }}">@include('store.brand')</a>
-<nav class="desktop"><a href="{{ route('store.catalog') }}">Katalog</a><a href="{{ route('store.catalog', ['sort'=>'new']) }}">Yangi mahsulotlar</a><a href="{{ route('store.catalog', ['sale'=>1]) }}">Chegirmalar</a></nav>
+<nav class="desktop"><a href="{{ route('store.home') }}">Bosh sahifa</a><a href="{{ route('store.catalog') }}">Mahsulotlar</a><a href="{{ route('store.catalog', ['sort'=>'new']) }}">Yangi mahsulotlar</a><a href="{{ route('store.catalog', ['sale'=>1]) }}">Chegirmalar</a></nav>
 <form class="search" data-search="{{ route('store.suggestions') }}" action="{{ route('store.catalog') }}"><input aria-label="Mahsulot qidirish" type="search" name="q" maxlength="100" placeholder="Qidirish" value="{{ is_string(request('q')) ? request('q') : '' }}"><button aria-label="Qidirish">Qidirish</button><div class="suggestions" data-suggestions hidden></div></form>
 <nav class="desktop"><a href="{{ route('store.wishlist') }}">Sevimlilar</a><a href="{{ route(auth('customer')->check() ? 'customer.account' : 'customer.login') }}">Profil</a><a href="{{ route('store.cart') }}">Savat ({{ $cartCount }})</a></nav>
 </div>

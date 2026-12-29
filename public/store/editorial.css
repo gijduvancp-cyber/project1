@@ -1,0 +1,97 @@
+:root {
+    --brand: #272623;
+    --hover: #45423e;
+    --tint: #f0eae3;
+    --paper: #fffcf8;
+    --surface: #f6f1eb;
+    --ink: #292824;
+    --muted: #66615c;
+    --line: #ded6cd;
+    --error: #a42d2d;
+    background: var(--paper);
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+body { background: var(--paper); }
+header, footer { background: var(--paper); }
+h1, h2, .brand { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; }
+h1 { letter-spacing: -.045em; }
+h2 { font-size: clamp(1.55rem, 2vw, 2.1rem); }
+h3 { font-weight: 600; }
+.brand { letter-spacing: -.035em; color: var(--ink) !important; font-size: 1.8rem; }
+.top { min-height: 82px; gap: 1.5rem; }
+.top .desktop { gap: clamp(.7rem, 1.5vw, 1.5rem); font-size: .86rem; }
+.top a:hover { text-decoration: underline; text-underline-offset: .45rem; }
+.search input { width: clamp(8rem, 12vw, 12rem); }
+.search button, .top nav.desktop:last-child a:last-child { border-radius: 999px; }
+.top nav.desktop:last-child a:last-child { padding: .55rem .9rem; color: white; background: var(--brand); }
+.main { padding-block: clamp(1.25rem, 3vw, 2.75rem) 5rem; }
+section + section { margin-top: clamp(2.75rem, 5vw, 4.75rem); }
+.button, button { border-radius: 999px; }
+.button { gap: 1.25rem; padding-inline: 1.45rem; }
+button:disabled { opacity: .55; }
+input, select, textarea, .filters, .panel, .notice, .errors, .empty { border-radius: 12px; }
+input, select, textarea { border-color: #867e75; }
+:focus-visible { outline: 3px solid #745d43; outline-offset: 3px; }
+.hero { position: relative; min-height: clamp(26rem, 42vw, 39rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; overflow: hidden; padding: clamp(2rem, 5vw, 5rem); background: #ece4da; border-radius: 22px; isolation: isolate; }
+.hero-copy { position: relative; z-index: 2; max-width: 35rem; }
+.hero .eyebrow { color: var(--ink); font-size: .75rem; letter-spacing: .25em; }
+.hero h1 { font-size: clamp(3.3rem, 6.1vw, 6.5rem); line-height: .99; margin-block: 1.4rem; letter-spacing: -.055em; }
+.hero-copy > p:not(.eyebrow) { max-width: 26rem; font-size: 1.02rem; margin-bottom: 1.8rem; }
+.hero-scene { position: absolute; inset: 0 0 0 43%; display: grid; place-items: end center; overflow: hidden; }
+.hero-arch { position: absolute; right: -6%; bottom: -4%; width: 88%; height: 93%; border-radius: 50% 50% 0 0; background: #333230; box-shadow: inset 0 0 85px #1e1e1c, -35px 20px 70px rgb(55 49 44 / .12); }
+.hero-scene img { position: absolute; z-index: 1; width: min(70%, 37rem); height: 85%; bottom: 4%; object-fit: contain; filter: drop-shadow(15px 20px 20px rgb(0 0 0 / .25)); }
+.hero-plinth { position: absolute; z-index: 2; right: 9%; bottom: -2%; width: 60%; height: 12%; border-radius: 50% 50% 10% 10%; background: #d7cec1; box-shadow: 0 -10px 20px rgb(255 255 255 / .25), 0 18px 20px rgb(40 35 30 / .18); }
+.category-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.category-links a { min-height: clamp(11rem, 20vw, 18rem); position: relative; display: flex; align-items: end; overflow: hidden; padding: 1.25rem; border-radius: 15px; background: #d9d2ca; color: white; border: 0; font-weight: 650; font-size: 1.25rem; isolation: isolate; }
+.category-links a:nth-child(2) { background: #c5bcb2; }
+.category-links a:nth-child(3) { background: #a9a19a; }
+.category-links img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.category-links a::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 36%, rgb(0 0 0 / .52)); }
+.category-links a:hover img { transform: scale(1.035); }
+.category-links img { transition: transform 180ms ease; }
+.category-links a > span { display: flex; width: 100%; justify-content: space-between; gap: .5rem; }
+.section-head { margin-bottom: 1.1rem; }
+.section-head a { font-size: .9rem; text-decoration: none; }
+.product-grid { gap: 1.5rem 1rem; }
+.product-card { min-width: 0; }
+.card-media { border-radius: 13px; overflow: hidden; }
+.media { background: #ede6de; color: var(--muted); }
+.product-card .media img { transition: transform 180ms ease; }
+.product-card:hover .media img { transform: scale(1.025); }
+.product-card h3 { font-size: .9rem; }
+.price { font-size: .9rem; }
+.save { color: var(--ink); border: 0; box-shadow: 0 2px 10px rgb(0 0 0 / .08); }
+.sale-tag { border-radius: 999px; padding: .25rem .65rem; }
+.swatches span, .chips a, .options a, .options span { border-radius: 999px; }
+.filters { border: 1px solid var(--line); }
+.product-detail .media { border-radius: 16px; }
+.detail-price { font-size: 1.7rem; }
+.panel, .notice, .errors, .empty { background: #fbf7f2; }
+.footer-grid { padding-block: 3rem; }
+@media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; min-height: 37rem; align-items: start; padding: 2rem 1.5rem; }
+    .hero h1 { font-size: clamp(2.65rem, 10vw, 4.1rem); max-width: 20rem; }
+    .hero-copy > p:not(.eyebrow) { max-width: 17rem; }
+    .hero-scene { inset: 42% 0 0 12%; }
+    .hero-arch { width: 75%; height: 100%; }
+    .hero-scene img { height: 92%; right: 6%; width: 75%; }
+    .category-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .category-links a { min-height: 12rem; }
+    .top { min-height: 70px; }
+    .bottom { background: var(--paper); }
+    .bottom a[aria-current] { background: var(--tint); }
+}
+@media (max-width: 480px) {
+    .category-links { grid-template-columns: 1fr; }
+    .category-links a { min-height: 11rem; }
+    .hero { min-height: 35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .category-links img, .product-card .media img { transition: none; }
+    .category-links a:hover img, .product-card:hover .media img { transform: none; }
+}
+
+.hero--no-image { min-height: clamp(21rem, 30vw, 29rem); grid-template-columns: 1fr; background: #e9e1d7; }
+.hero--no-image .hero-copy { max-width: 50rem; }
+.hero--no-image .hero-scene { display: none; }
+@media (max-width: 760px) { .hero--no-image { min-height: 23rem; } }
