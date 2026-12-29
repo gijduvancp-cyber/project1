@@ -21,7 +21,7 @@ class EditProductColor extends EditRecord
         $color->loadMissing(['product', 'color']);
 
         return [
-            ProductResource::getUrl() => 'Products',
+            ProductResource::getUrl() => 'Mahsulotlar',
             ProductResource::getUrl('edit', ['record' => $color->product_id]) => $color->product->name,
             $color->color->name,
         ];

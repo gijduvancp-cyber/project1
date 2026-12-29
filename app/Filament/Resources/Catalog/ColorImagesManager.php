@@ -22,13 +22,15 @@ class ColorImagesManager extends RelationManager
 {
     protected static string $relationship = 'images';
 
+    protected static ?string $title = 'Rasmlar';
+
     public function form(Schema $schema): Schema
     {
         return $schema->components([
             FileUpload::make('path')->label('Rasm')->disk(config('catalog.image_disk'))->directory('catalog/colors')
                 ->visibility('public')->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)
                 ->preventFilePathTampering()->required(),
-            TextInput::make('alt_text')->maxLength(255),
+            TextInput::make('alt_text')->label('Rasm tavsifi')->maxLength(255),
             CatalogFields::sortOrder(),
             Toggle::make('is_primary')->label('Asosiy rasm'),
         ]);
@@ -36,7 +38,7 @@ class ColorImagesManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([ImageColumn::make('path')->disk(config('catalog.image_disk'))->visibility('public'), TextColumn::make('alt_text'), TextColumn::make('sort_order')->sortable(), IconColumn::make('is_primary')->boolean()])
+        return $table->modelLabel('rasm')->columns([ImageColumn::make('path')->label('Rasm')->disk(config('catalog.image_disk'))->visibility('public'), TextColumn::make('alt_text')->label('Rasm tavsifi'), TextColumn::make('sort_order')->label('Tartib')->sortable(), IconColumn::make('is_primary')->label('Asosiy rasm')->boolean()])
             ->defaultSort('sort_order')
 
             ->headerActions([

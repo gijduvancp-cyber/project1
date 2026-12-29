@@ -19,6 +19,8 @@ class ManagementReports extends Page
 
     protected static ?string $navigationLabel = 'Hisobotlar';
 
+    protected static ?string $title = 'Hisobotlar';
+
     protected static ?string $slug = 'management-reports';
 
     public string $from = '';
