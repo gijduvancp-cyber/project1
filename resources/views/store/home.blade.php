@@ -2,8 +2,8 @@
 @section('title', 'Bosh sahifa')
 @section('content')
 @php
-    $heroProduct = $new->first(fn ($item) => $item->productColors->flatMap->images->isNotEmpty());
-    $heroImage = $heroProduct?->productColors->flatMap->images->first(fn ($image) => Storage::disk(config('catalog.image_disk'))->exists($image->path));
+    $heroImage = $new->flatMap(fn ($item) => $item->productColors->flatMap->images)
+        ->first(fn ($image) => Storage::disk(config('catalog.image_disk'))->exists($image->path));
 @endphp
 <section class="hero {{ $heroImage ? 'hero--has-image' : 'hero--no-image' }}">
 <div class="hero-copy"><p class="eyebrow">ADETTO · KIYIMLAR KATALOGI</p>
@@ -11,6 +11,7 @@
 <p>Kundalik hayot uchun kiyimlarni kashf eting.</p>
 <a class="button" href="{{ route('store.catalog') }}">Mahsulotlar <span aria-hidden="true">→</span></a></div>
 <div class="hero-scene" aria-hidden="true"><div class="hero-arch"></div>
+@if (! $heroImage)<span class="hero-wordmark">ADETTO</span>@endif
 @if ($heroImage)<img src="{{ Storage::disk(config('catalog.image_disk'))->url($heroImage->path) }}" alt="" fetchpriority="high">@endif
 <div class="hero-plinth"></div></div>
 </section>
@@ -18,8 +19,9 @@
 <section class="category-section"><div class="section-head"><h2>Kategoriyalar</h2><a href="{{ route('store.catalog') }}">Barchasi <span aria-hidden="true">→</span></a></div>
 <div class="category-links">@foreach($categories->take(3) as $category)
 @php
-    $categoryProduct = $new->first(fn ($item) => $item->category_id === $category->id && $item->productColors->flatMap->images->isNotEmpty());
-    $categoryImage = $categoryProduct?->productColors->flatMap->images->first(fn ($image) => Storage::disk(config('catalog.image_disk'))->exists($image->path));
+    $categoryImage = $new->where('category_id', $category->id)
+        ->flatMap(fn ($item) => $item->productColors->flatMap->images)
+        ->first(fn ($image) => Storage::disk(config('catalog.image_disk'))->exists($image->path));
 @endphp
 <a href="{{ route('store.catalog',['category'=>$category->id]) }}">
 @if($categoryImage)<img src="{{ Storage::disk(config('catalog.image_disk'))->url($categoryImage->path) }}" alt="" loading="lazy">@endif

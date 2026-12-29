@@ -91,7 +91,8 @@ input, select, textarea { border-color: #867e75; }
     .category-links a:hover img, .product-card:hover .media img { transform: none; }
 }
 
-.hero--no-image { min-height: clamp(21rem, 30vw, 29rem); grid-template-columns: 1fr; background: #e9e1d7; }
-.hero--no-image .hero-copy { max-width: 50rem; }
-.hero--no-image .hero-scene { display: none; }
-@media (max-width: 760px) { .hero--no-image { min-height: 23rem; } }
+.hero--no-image { background: #e9e1d7; }
+.hero--no-image .hero-arch { background: #33312f; }
+.hero-wordmark { position: absolute; z-index: 3; right: 16%; bottom: 19%; color: #f3ede5; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.8rem, 3.3vw, 3.8rem); letter-spacing: -.03em; }
+.hero--no-image .hero-plinth { height: 15%; }
+@media (max-width: 760px) { .hero-wordmark { font-size: 1.65rem; right: 17%; bottom: 20%; } }
