@@ -11,6 +11,7 @@ use App\Filament\Support\AdminUi;
 use App\Models\Order;
 use App\Support\Presentation;
 use Brick\Math\BigDecimal;
+use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
 
 class StoreOverview extends Widget
@@ -33,7 +34,9 @@ class StoreOverview extends Widget
         if (AdminUi::allows('reports.view')) {
             $stats['Bugungi hisobga olingan savdo'] = Presentation::money($report->totals($day)->amount);
             $stats['Joriy oy hisobga olingan savdo'] = Presentation::money($report->totals($month)->amount);
-            $stats['Ombor qiymati'] = Presentation::money($report->inventoryTotals()->valuation);
+            $inventory = $report->inventoryTotals();
+            $stats['Ombor qiymati'] = $inventory->unknown_cost_colors > 0
+                ? 'Noma’lum tannarxli ranglar bor' : Presentation::money($inventory->valuation ?? '0');
             $charts['Joriy oy kunlik savdosi'] = $report->byDate($month)->reverse()->pluck('amount', 'period')->all();
             $charts['Oylar bo‘yicha savdo'] = $report->byDate(
                 ReportPeriod::fromDates($monthStart->copy()->subMonthsNoOverflow(11)->toDateString(), $today),
@@ -61,12 +64,14 @@ class StoreOverview extends Widget
         if (AdminUi::allows('orders.manage')) {
             $orders = Order::where('source', OrderSource::Website)->whereHas('delivery');
             $stats['Ko‘rib chiqiladigan buyurtmalar'] = (clone $orders)->where('status', OrderStatus::Pending)->count();
-            $lists['So‘nggi buyurtmalar'] = $orders->latest('id')->limit(8)->get(['order_number', 'status'])
-                ->mapWithKeys(fn ($order) => [$order->order_number => AdminUi::label($order->status)])->all();
+            $lists['So‘nggi buyurtmalar'] = $orders->with(['customer', 'delivery'])->latest('id')->limit(8)->get()
+                ->mapWithKeys(fn ($order) => [($order->customer?->name ?: $order->delivery?->recipient_name ?: 'Mijoz').' #'.$order->id => AdminUi::label($order->status)])->all();
         }
 
         if (AdminUi::allows('pos.sell')) {
             $lists['So‘nggi savdolar'] = Order::where('source', OrderSource::Pos)->whereNotNull('sold_at')
+                ->when(Filament::auth()->user()?->hasRole('cashier'),
+                    fn ($query) => $query->where('created_by', Filament::auth()->id()))
                 ->latest('sold_at')->limit(8)->pluck('total', 'order_number')->map(fn ($amount) => Presentation::money($amount))->all();
         }
 

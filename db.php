@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const BASELINE_VERSION = '2.1.0';
+const BASELINE_VERSION = '2.2.0';
 const BUSINESS_TABLE_COUNT = 44;
 const INFRASTRUCTURE_TABLE_COUNT = 8;
 

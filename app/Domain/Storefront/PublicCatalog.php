@@ -16,12 +16,12 @@ final class PublicCatalog
     public static function products(): Builder
     {
         return Product::active()->published()->whereHas('category', fn ($query) => $query->where('is_active', true))
-            ->whereHas('variants', fn ($query) => $query->active());
+            ->whereHas('variants', fn ($query) => $query->active()->inStock());
     }
 
     public static function categories(): Builder
     {
-        return Category::where('is_active', true)->whereHas('products', fn ($query) => $query->active()->published()->whereHas('variants', fn ($variants) => $variants->active()));
+        return Category::where('is_active', true)->whereHas('products', fn ($query) => $query->active()->published()->whereHas('variants', fn ($variants) => $variants->active()->inStock()));
     }
 
     public static function cards(array $filters = []): Builder
@@ -59,7 +59,8 @@ final class PublicCatalog
         }
         if (filled($search = $filters['q'] ?? null)) {
             $pattern = '%'.$search.'%';
-            $query->where(fn ($builder) => $builder->where('name', 'like', $pattern)->orWhere('article', 'like', $pattern)
+            $query->where(fn ($builder) => $builder->where('name', 'like', $pattern)
+                ->when(mb_check_encoding($search, 'ASCII'), fn ($query) => $query->orWhere('article', 'like', $pattern))
                 ->orWhereHas('category', fn ($category) => $category->where('name', 'like', $pattern))
                 ->orWhereHas('brand', fn ($brand) => $brand->where('name', 'like', $pattern)));
         }

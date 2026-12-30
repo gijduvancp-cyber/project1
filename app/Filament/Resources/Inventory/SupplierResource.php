@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class SupplierResource extends Resource
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $model = Supplier::class;
 
     protected static ?string $navigationLabel = 'Yetkazib beruvchilar';

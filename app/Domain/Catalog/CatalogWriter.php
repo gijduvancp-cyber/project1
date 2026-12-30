@@ -58,7 +58,12 @@ final class CatalogWriter
                 $wasNew = ! $record->exists;
                 $record->save();
                 if ($wasNew && $record instanceof ProductVariant) {
-                    $record->inventory()->create();
+                    $pool = ProductVariant::query()->where('product_color_id', $record->product_color_id)
+                        ->whereKeyNot($record->getKey())->orderBy('id')->lockForUpdate()->value('pool_variant_id');
+                    $record->forceFill(['pool_variant_id' => $pool ?: $record->getKey()])->save();
+                    if (! $pool) {
+                        $record->inventory()->create();
+                    }
                 }
 
                 if ($record instanceof Brand && array_key_exists('is_active', $data)) {

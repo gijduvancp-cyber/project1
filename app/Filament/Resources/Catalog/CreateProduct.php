@@ -2,22 +2,23 @@
 
 namespace App\Filament\Resources\Catalog;
 
-use App\Models\Product;
+use App\Filament\Resources\Inventory\StockReceiptResource;
 use Filament\Resources\Pages\CreateRecord;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use Filament\Support\Components\Attributes\Unexposed;
 
 class CreateProduct extends CreateRecord
 {
     protected static string $resource = ProductResource::class;
 
-    protected function handleRecordCreation(array $data): Model
+    #[Unexposed]
+    public function mount(): void
     {
-        return DB::transaction(function () use ($data): Model {
-            $product = CatalogFields::save(new Product, $data, 'data');
-            VariantBatch::save($product, $data, 'data');
+        abort_unless(StockReceiptResource::canCreate(), 403);
+        $this->redirect(StockReceiptResource::getUrl('create'));
+    }
 
-            return $product;
-        }, 3);
+    public function create(bool $another = false): void
+    {
+        abort(404);
     }
 }

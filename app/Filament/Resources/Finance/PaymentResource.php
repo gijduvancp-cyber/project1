@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class PaymentResource extends Resource
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?string $model = Payment::class;
 
     protected static ?string $navigationLabel = 'To‘lovlar';

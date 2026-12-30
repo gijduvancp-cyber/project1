@@ -11,7 +11,7 @@ class CatalogPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('products.manage');
+        return ! $user->hasRole('cashier') && $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('products.manage');
     }
 
     public function view(User $user, Model $record): bool

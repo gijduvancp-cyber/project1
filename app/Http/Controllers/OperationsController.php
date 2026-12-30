@@ -78,7 +78,7 @@ final class OperationsController
     private function actor(Request $request, string $section): User
     {
         $actor = $request->user('web');
-        abort_unless($actor && $actor->canAccessPanel(Filament::getPanel('admin')), 403);
+        abort_unless($actor && ! $actor->hasRole('cashier') && $actor->canAccessPanel(Filament::getPanel('admin')), 403);
         abort_unless(match ($section) {
             'staff' => Staff::permits($actor),
             'settings' => $actor->can('users.manage'),

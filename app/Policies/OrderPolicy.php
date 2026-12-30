@@ -12,12 +12,17 @@ class OrderPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $this->create($user);
+        return $this->create($user) || $this->viewFulfillment($user);
     }
 
     public function view(User $user, Order $order): bool
     {
-        return $order->source === OrderSource::Pos && $this->create($user);
+        if ($order->source === OrderSource::Pos) {
+            return ($this->create($user) || $this->viewFulfillment($user))
+                && (! $user->hasRole('cashier') || $order->created_by === $user->id);
+        }
+
+        return $order->source === OrderSource::Website && $order->sold_at !== null && $this->viewFulfillment($user);
     }
 
     public function create(User $user): bool
@@ -27,7 +32,7 @@ class OrderPolicy
 
     public function viewFulfillment(User $user): bool
     {
-        return $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('orders.manage');
+        return ! $user->hasRole('cashier') && $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('orders.manage');
     }
 
     public function manageFulfillment(User $user, Order $order): bool

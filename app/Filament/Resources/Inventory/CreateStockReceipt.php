@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Inventory;
 
-use App\Domain\Inventory\PostStockReceipt;
+use App\Domain\Inventory\ReceiveNewProduct;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
@@ -17,10 +17,10 @@ class CreateStockReceipt extends CreateRecord
 
     protected function getCreateFormAction(): Action
     {
-        return Action::make('reviewReceipt')->label('Kirimni tasdiqlash')
+        return Action::make('reviewReceipt')->label('Mahsulot va kirimni tasdiqlash')
             ->requiresConfirmation()
             ->modalHeading('Kirimni omborga yozish')
-            ->modalDescription('Tasdiqlangandan so‘ng kirim ombor qoldig‘i va tannarxini yangilaydi.')
+            ->modalDescription('Yangi mahsulot va rang qoldiqlari yoziladi. Tannarx noma’lum bo‘lib qoladi.')
             ->modalSubmitActionLabel('Kirimni yozish')
             ->action(fn () => $this->create());
     }
@@ -28,7 +28,7 @@ class CreateStockReceipt extends CreateRecord
     protected function handleRecordCreation(array $data): Model
     {
         try {
-            return app(PostStockReceipt::class)->post(Filament::auth()->user(), $data);
+            return app(ReceiveNewProduct::class)->post(Filament::auth()->user(), $data);
         } catch (ValidationException $exception) {
             $errors = [];
             foreach ($exception->errors() as $field => $messages) {

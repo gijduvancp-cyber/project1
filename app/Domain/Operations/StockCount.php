@@ -21,7 +21,7 @@ final class StockCount
             $variant = ProductVariant::where('sku', $sku)->lockForUpdate()->firstOrFail();
             $inventory = $variant->inventory()->lockForUpdate()->first() ?? new Inventory;
             $before = $inventory->quantity ?? 0;
-            $cost = $inventory->average_cost ?? '0.000000';
+            $cost = $inventory->average_cost;
             $delta = $counted - $before;
             if ($expected !== $before) {
                 throw ValidationException::withMessages(['expected' => 'Qoldiq o‘zgardi. Qayta sanang va tekshiring.']);
@@ -32,7 +32,7 @@ final class StockCount
             }
             $movement = null;
             if ($delta !== 0) {
-                $inventory->forceFill(['product_variant_id' => $variant->id, 'quantity' => $counted, 'average_cost' => $cost])->save();
+                $inventory->forceFill(['product_variant_id' => $variant->pool_variant_id, 'quantity' => $counted, 'average_cost' => $cost])->save();
                 $movement = new StockMovement;
                 $movement->forceFill([
                     'type' => StockMovementType::Adjustment, 'product_variant_id' => $variant->id,

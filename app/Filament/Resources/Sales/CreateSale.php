@@ -17,14 +17,16 @@ class CreateSale extends CreateRecord
 
     protected function getCreateFormAction(): Action
     {
-        return parent::getCreateFormAction()->label('Savdoni yozish');
+        return parent::getCreateFormAction()->label('Hisoblash')->requiresConfirmation()
+            ->modalHeading('Savdoni yakunlash')
+            ->modalDescription('To‘lov olinganini tekshiring. Tasdiqlansa, savdo tarixi va rang qoldig‘i yangilanadi.');
     }
 
     protected function handleRecordCreation(array $data): Model
     {
         $actor = Filament::auth()->user();
         try {
-            return app(PlaceOrder::class)->sell($actor, $data + ['shift_id' => $actor->cashierSessions()->open()->value('id')]);
+            return app(PlaceOrder::class)->sell($actor, $data);
         } catch (ValidationException $exception) {
             $errors = [];
             foreach ($exception->errors() as $field => $messages) {

@@ -80,20 +80,23 @@ final class ManagementReport
 
     public function inventoryTotals(): object
     {
-        $active = 'product_variants.is_active = 1 AND products.is_active = 1';
+        $active = 'products.is_active = 1 AND EXISTS (SELECT 1 FROM product_variants active_variant WHERE active_variant.product_color_id = product_colors.id AND active_variant.is_active = 1)';
         $available = self::AVAILABLE;
 
         return $this->stock()
             ->selectRaw('COALESCE(SUM(inventory.quantity), 0) AS physical_units')
             ->selectRaw("COALESCE(SUM(CASE WHEN {$active} THEN {$available} ELSE 0 END), 0) AS sellable_units")
-            ->selectRaw('COALESCE(SUM(inventory.quantity * inventory.average_cost), 0.000000) AS valuation')
+            ->selectRaw('SUM(inventory.quantity * inventory.average_cost) AS valuation')
+            ->selectRaw('SUM(CASE WHEN inventory.quantity > 0 AND inventory.average_cost IS NULL THEN 1 ELSE 0 END) AS unknown_cost_colors')
             ->selectRaw("COUNT(CASE WHEN {$active} AND {$available} <= ? THEN 1 END) AS low_stock_count", [self::LOW_STOCK_LIMIT])
             ->first();
     }
 
     public function lowStock(): Paginator
     {
-        return $this->stock()->where('product_variants.is_active', true)->where('products.is_active', true)
+        return $this->stock()->whereExists(fn (Builder $query) => $query->selectRaw('1')->from('product_variants as active_variant')
+            ->whereColumn('active_variant.product_color_id', 'product_colors.id')->where('active_variant.is_active', true))
+            ->where('products.is_active', true)
             ->whereRaw(self::AVAILABLE.' <= ?', [self::LOW_STOCK_LIMIT])
             ->select('product_variants.sku', 'products.name')
             ->selectRaw(self::AVAILABLE.' AS available')
@@ -117,6 +120,7 @@ final class ManagementReport
         return DB::table('product_variants')
             ->join('product_colors', 'product_colors.id', '=', 'product_variants.product_color_id')
             ->join('products', 'products.id', '=', 'product_colors.product_id')
-            ->leftJoin('inventory', 'inventory.product_variant_id', '=', 'product_variants.id');
+            ->leftJoin('inventory', 'inventory.product_variant_id', '=', 'product_variants.pool_variant_id')
+            ->whereColumn('product_variants.id', 'product_variants.pool_variant_id');
     }
 }

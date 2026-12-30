@@ -6,23 +6,23 @@
 
 1. `/admin/login` orqali ish e-mail va parol bilan kiring. **Xodimlarni boshqarish** bo‘limida faqat super administrator ruxsat etilgan rolni, hisob holatini va parolni o‘zgartira oladi. Avval kassirning smenasini yoping. O‘z parolingiz bilan amalni tasdiqlang.
 2. **Do‘kon sozlamalari** bo‘limida tasdiqlangan aloqa va axborot matni, e’lon va COD band muddatini kiriting. Bo‘sh sahifa havolasi chiqmaydi. Provayder kalitlarini bu yerga yozmang.
-3. `reports.view` bo‘lsa **Hisobotlar** bo‘limida Toshkent sanalarini tanlang. Hisobga olingan savdo bilan qabul qilingan to‘lovlarni alohida o‘qing. `finance.manage` bo‘lsa moliyaviy audit, xarajat va qaytarimni ko‘rasiz.
+3. `reports.view` bo‘lsa `/admin/management-reports` da Toshkent sanalarini tanlang. Moliya sahifalari faol menyuda ko‘rinmaydi; tarixiy moliyaviy amallar tegishli ruxsatli mas’ul xodimga URL orqali saqlanadi.
 4. Zaxira olishdan oldin oflayn qurilmalarni solishtiring va juftlikdan chiqaring. MySQL nusxasi hamda ayni vaqtdagi rasmlarni birga saqlang. [Zaxira va tiklash](phase-d5.md#local-backup-and-recovery).
 
 ## Katalog va ombor xodimi
 
-1. `products.manage` bilan **Mahsulotlar** bo‘limida mahsulot yarating. Kategoriya va asosiy narxni tanlang. Faqat kerakli rang va razmer juftlarini qo‘shing. Bo‘sh SKU va shtrix-kodni tizim beradi. Yetkazib beruvchi kodi bo‘lsa, boshidagi nollar bilan kiriting.
-2. Mahsulot rangini ochib rasm yuklang va asosiy rasmni tanlang. Narx va chegirma jadvalini tekshiring. [Katalog](phase-d1.md).
-3. `inventory.manage` bilan **Kirimlar tarixi** → **Kirim yozish** orqali yetkazib beruvchi, raqam, sana va miqdor/tannarx qatorlarini kiriting. Tasdiqlash qoldiq va o‘rtacha tannarxni o‘zgartiradi.
+1. `inventory.manage` bilan **Ombor → Kirimlar tarixi → Kirim qo‘shish** ga kiring. Mahsulot nomi, kategoriya, ixtiyoriy brend va umumiy razmerlarni tanlang.
+2. Har bir rangning rasmlari va **rang bo‘yicha umumiy** kelgan donasini yozing. Umumiy sotuv narxi yoki alohida rang narxini belgilang. Tizim ichki SKU, artikul va shtrix-kodlarni yaratadi. Xarid tannarxi kiritilmaydi va noma’lum bo‘lib qoladi. [Yangi kirim](simplified-store-workflow.md).
+3. `products.manage` bilan **Ombor → Barcha mahsulotlar** da mavjud mahsulotni tahrirlash, rang rasmlari, narx va chegirmalarni boshqarish mumkin. Mahsulot yaratish shu tahrir yo‘lida qilinmaydi.
 4. **Inventarizatsiya** bo‘limida SKU bo‘yicha qoldiqni oching, sanang va sabab yozing. Qoldiq o‘zgargan bo‘lsa qayta sanang. Band va oflayn ajratilgan birliklar jismoniy qoldiqda qolishi kerak. [Sanoq](phase-d5.md#physical-counts).
 5. Oflayn ajratmani `finance.manage` va panel ruxsati bor mas’ul xodim `/pos/offline/manage` orqali beradi. U kassaga biriktirilgan qurilma, SKU va miqdorni tanlaydi. Ajratma onlayn mavjud qoldiqdan chiqadi. [Ajratmalar](phase-d4.md).
 
 ## Kassir
 
-1. `pos.sell` bilan `/pos` ga kiring. Faol kassa va qurilmani tanlang. Sanalgan boshlang‘ich naqdni yozib smenani oching. Kassir roli admin panelga kirmaydi.
-2. Shtrix-kod maydoniga skanerlang va Enter yuboring. Har haqiqiy skan bir dona qo‘shadi. SKU, nom yoki artikul bo‘yicha ham qidirish mumkin. Rang, razmer, miqdor va yakuniy summani ko‘ring.
+1. Faol `cashier` roli va `pos.sell` bilan `/admin/login` ga kiring. **Savdo → Kassa** da faol qurilmani tanlab sanalgan boshlang‘ich naqd bilan smenani oching. Kassir adminning boshqa boshqaruv bo‘limlariga kira olmaydi.
+2. Admin kassasida nom yoki shtrix-kod bilan variantni qidiring, rang, razmer va miqdorni tanlang, qatorlarni qo‘shing. Tezkor skanerlash avvalgi `/pos` sahifasida mavjud; u ham ayni smena va sotuv xizmatini ishlatadi.
 3. Naqd uchun olingan pulni kiriting va qaytimni tekshiring. Karta uchun tashqi terminal chekini va summasini tekshirgach tasdiqlang. Javob yo‘qolsa qayta pul olmang. O‘sha so‘rovni qayta yuboring yoki tarix bilan solishtiring.
-4. Yakuniy savdo chekini ochib 58 yoki 80 mm o‘lchamni tanlang. Smena oxirida sanalgan naqdni kiriting va farqni tekshiring. [POS va chek](phase-d3.md).
+4. **Hisoblash** savdoni bir marta yozadi. **Savdolar tarixi** da o‘z savdolaringizni ko‘ring. Chek va smena yopish mavjud `/pos` yo‘lida qolgan. [POS va chek](phase-d3.md).
 
 ## Oflayn kassir
 

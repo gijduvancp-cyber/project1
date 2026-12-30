@@ -32,7 +32,7 @@ class StaffAuthenticationTest extends TestCase
         return [
             'super_admin' => ['super_admin', true],
             'manager' => ['manager', true],
-            'cashier' => ['cashier', false],
+            'cashier' => ['cashier', true],
             'warehouse_manager' => ['warehouse_manager', true],
             'accountant' => ['accountant', true],
             'customer' => ['customer', false],
@@ -45,7 +45,7 @@ class StaffAuthenticationTest extends TestCase
         $user = User::factory()->create(['password' => 'Valid-Staff-Password-123!']);
         $user->assignRole($role);
 
-        self::assertSame($allowed, $user->can('admin.access'), $role);
+        self::assertSame($role !== 'cashier' && $allowed, $user->can('admin.access'), $role);
         self::assertSame($allowed, $user->canAccessPanel(Filament::getPanel('admin')), $role);
 
         $response = $this->actingAs($user, 'web')->get('/admin');

@@ -20,7 +20,7 @@
     $variant = $item->productVariant;
     $product = $variant->productColor->product;
     $available = $variant->is_active && $product->is_active && $product->is_published && $product->category?->is_active
-        && ($variant->inventory?->available_quantity ?? 0) >= $item->quantity;
+        && ($variant->inventory?->available_quantity ?? 0) >= $colorRequested[$variant->pool_variant_id];
     $image = $variant->productColor->images->first();
 @endphp
 <article class="panel line">

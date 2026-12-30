@@ -16,7 +16,7 @@ final class Staff
 
     public static function permits(User $actor): bool
     {
-        return $actor->canAccessPanel(Filament::getPanel('admin')) && $actor->can('users.manage')
+        return ! $actor->hasRole('cashier') && $actor->canAccessPanel(Filament::getPanel('admin')) && $actor->can('users.manage')
             && $actor->hasRole('super_admin', 'web') && ! $actor->hasRole('customer', 'web');
     }
 

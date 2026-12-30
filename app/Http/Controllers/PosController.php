@@ -155,12 +155,19 @@ final class PosController
             'items.*.quantity' => 'required|integer|min:1|max:2147483647',
         ])['items'];
         $variants = self::variants()->whereKey(array_column($lines, 'product_variant_id'))->get()->keyBy('id');
+        $requestedByPool = [];
+        foreach ($lines as $line) {
+            $variant = $variants->get($line['product_variant_id']);
+            if ($variant) {
+                $requestedByPool[$variant->pool_variant_id] = ($requestedByPool[$variant->pool_variant_id] ?? 0) + (int) $line['quantity'];
+            }
+        }
         $total = BigDecimal::zero()->toScale(2);
         $rows = [];
         foreach ($lines as $line) {
             $variant = $variants->get($line['product_variant_id']);
             $quantity = (int) $line['quantity'];
-            if (! $variant || ($variant->inventory?->available_quantity ?? 0) < $quantity) {
+            if (! $variant || ($variant->inventory?->available_quantity ?? 0) < $requestedByPool[$variant->pool_variant_id]) {
                 throw ValidationException::withMessages(['items' => 'Mahsulot yoki tanlangan miqdor mavjud emas.']);
             }
 

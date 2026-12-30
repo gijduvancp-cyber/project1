@@ -3,13 +3,14 @@
 namespace Tests\Feature;
 
 use App\Domain\Catalog\CatalogWriter;
+use App\Domain\Inventory\ReceiveNewProduct;
 use App\Filament\Resources\Catalog\ColorImagesManager;
 use App\Filament\Resources\Catalog\ColorVariantsManager;
-use App\Filament\Resources\Catalog\CreateProduct;
 use App\Filament\Resources\Catalog\EditProduct;
 use App\Filament\Resources\Catalog\EditProductColor;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Color;
 use App\Models\Inventory;
 use App\Models\Product;
 use App\Models\ProductColor;
@@ -22,6 +23,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -46,18 +48,20 @@ class CatalogTest extends TestCase
         }
 
         $category = Category::factory()->create();
-        $form = Livewire::test(CreateProduct::class)->fillForm([
+        $data = [
+            'request_id' => (string) Str::uuid(),
             'name' => 'Catalog test product',
-            'slug' => 'catalog-test-product',
-            'article' => 'CATALOG-TEST',
-            'base_price' => '123.45',
+            'common_price' => '123.45',
             'category_id' => 99999999,
             'brand_id' => null,
-        ]);
-        $form->call('create')->assertHasFormErrors(['category_id']);
-        $form->fillForm(['category_id' => $category->id])->call('create')->assertHasNoFormErrors();
+            'sizes' => [Size::factory()->create()->id],
+            'colors' => [['color_id' => Color::factory()->create()->id, 'quantity' => 2]],
+        ];
+        $this->rejects('category_id', fn () => app(ReceiveNewProduct::class)->post(auth()->user(), $data));
+        $data['category_id'] = $category->id;
+        app(ReceiveNewProduct::class)->post(auth()->user(), $data);
 
-        $product = Product::where('article', 'CATALOG-TEST')->firstOrFail();
+        $product = Product::where('name', 'Catalog test product')->firstOrFail();
         self::assertNull($product->brand_id);
         self::assertSame('123.45', $product->base_price);
         $this->get('/admin/catalog/products/'.$product->id.'/edit')->assertOk();
