@@ -2,7 +2,7 @@
     $image = $product->productColors->flatMap->images->sortByDesc('is_primary')->first();
     $money = \App\Domain\Storefront\PublicCatalog::money(...);
 @endphp
-<article class="product-card">
+<article class="product-card" data-reveal>
 <div class="card-media">
 <a class="media" href="{{ route('store.product', $product->slug) }}">
 @if ($image && Storage::disk(config('catalog.image_disk'))->exists($image->path))

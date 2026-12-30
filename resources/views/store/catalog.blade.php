@@ -2,7 +2,7 @@
 @section('title', 'Katalog')
 @section('content')
 <p class="breadcrumb"><a href="{{ route('store.home') }}">Bosh sahifa</a> / Katalog</p>
-<h1>{{ filled($filters['q'] ?? null) ? 'Qidiruv natijalari' : ($facets['category'][1][$filters['category'] ?? 0] ?? (!empty($filters['sale']) ? 'Chegirmalar' : 'Katalog')) }}</h1>
+<div class="page-intro"><p class="eyebrow">ADETTO KOLLEKSIYASI</p><h1>{{ filled($filters['q'] ?? null) ? 'Qidiruv natijalari' : ($facets['category'][1][$filters['category'] ?? 0] ?? (!empty($filters['sale']) ? 'Chegirmalar' : 'Katalog')) }}</h1><p>O‘zingizga mos rang va razmerni tanlang.</p></div>
 <div class="catalog-layout">
 <details class="filters" open><summary>Filtrlar va tartiblash</summary>
 <form action="{{ route('store.catalog') }}">
@@ -18,9 +18,9 @@
 <label>Tartiblash<select name="sort"><option value="new">Eng yangi</option><option value="low" @selected(($filters['sort'] ?? '')==='low')>Arzonidan</option><option value="high" @selected(($filters['sort'] ?? '')==='high')>Qimmatidan</option></select></label>
 <button>Qo‘llash</button> <a href="{{ route('store.catalog') }}">Tozalash</a>
 </form></details>
-<div><p class="muted">{{ $products->total() }} ta mahsulot</p>
+<div class="catalog-results"><p class="muted result-count">{{ $products->total() }} ta mahsulot</p>
 <div class="chips">@foreach($filters as $key=>$value) @if(filled($value) && $key !== 'sort') <a href="{{ route('store.catalog', \Illuminate\Support\Arr::except($filters,$key)) }}" aria-label="Filtrni olib tashlash">{{ $facets[$key][1][$value] ?? (['sale'=>'Chegirma','stock'=>'Mavjud'][$key] ?? $value) }} ×</a> @endif @endforeach</div>
-<div class="product-grid">@forelse ($products as $product) @include('store.card') @empty <p class="empty">Mahsulot topilmadi.</p> @endforelse</div>
+<div class="product-grid">@forelse ($products as $product) @include('store.card') @empty <div class="empty catalog-empty"><span aria-hidden="true">✳</span><h2>Mahsulot topilmadi</h2><p>Filtrlarni o‘zgartiring yoki katalogdagi boshqa mahsulotlarni ko‘ring.</p><a class="button" href="{{ route('store.catalog') }}">Barcha mahsulotlar</a></div> @endforelse</div>
 @include('store.pager',['pages'=>$products])
 </div></div>
 @endsection

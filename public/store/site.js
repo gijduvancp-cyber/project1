@@ -102,3 +102,30 @@ window.addEventListener('pageshow', event => {
         button.disabled = false;
     });
 });
+
+// Progressive enhancement: without JavaScript, every section remains visible.
+(() => {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const elements = [...document.querySelectorAll('[data-reveal]')];
+    if (!elements.length) return;
+
+    elements.forEach(element => {
+        const group = element.parentElement;
+        if (group?.classList.contains('product-grid') || group?.classList.contains('category-links')) {
+            const index = [...group.children].indexOf(element);
+            element.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 75}ms`);
+        }
+    });
+
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+        });
+    }, { rootMargin: '0px 0px 40px 0px', threshold: 0.05 });
+
+    elements.forEach(element => observer.observe(element));
+    document.documentElement.classList.add('store-reveal-ready');
+})();

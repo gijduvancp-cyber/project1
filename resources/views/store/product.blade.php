@@ -6,7 +6,7 @@
     $money = \App\Domain\Storefront\PublicCatalog::money(...);
 @endphp
 <p class="breadcrumb"><a href="{{ route('store.catalog') }}">Katalog</a> / <a href="{{ route('store.catalog',['category'=>$product->category_id]) }}">{{ $product->category->name }}</a></p>
-<div class="product-detail">
+<div class="product-detail" data-reveal>
 <section aria-label="Mahsulot rasmlari">
 <div class="media">
 @if ($image = $color?->images->first())
@@ -50,5 +50,5 @@
 <button class="secondary" type="button" data-save="{{ $product->slug }}" aria-pressed="false">Sevimlilar</button>
 @if($product->description)<div class="description"><h2>Tavsif</h2><p>{{ $product->description }}</p></div>@endif
 </section></div>
-@if($related->isNotEmpty())<section><h2>O‘xshash mahsulotlar</h2><div class="product-grid">@foreach($related as $product) @include('store.card') @endforeach</div></section>@endif
+@if($related->isNotEmpty())<section data-reveal><div class="section-head"><div><p class="eyebrow">SIZGA YOQISHI MUMKIN</p><h2>O‘xshash mahsulotlar</h2></div></div><div class="product-grid">@foreach($related as $product) @include('store.card') @endforeach</div></section>@endif
 @endsection
