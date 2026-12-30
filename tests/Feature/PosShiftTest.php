@@ -17,7 +17,8 @@ class PosShiftTest extends TestCase
         $cashier = User::factory()->create(['password' => 'Cashier-Integration-42!']);
         $cashier->assignRole('cashier');
         $this->actingAs($cashier, 'web');
-        $this->get('/admin')->assertForbidden();
+        $this->get('/admin')->assertOk();
+        $this->get('/admin/inventory/stock-receipts')->assertForbidden();
         $this->get('/pos')->assertOk();
 
         $device = PosDevice::factory()->create();

@@ -59,7 +59,8 @@ class SalesAndOrdersTest extends TestCase
         $this->actingAs($this->actor('manager'))->get('/admin/sales/create')->assertForbidden();
         $cashier = $this->actor('cashier');
         self::assertTrue($cashier->can('pos.sell'));
-        self::assertFalse($cashier->can('create', Order::class));
+        self::assertTrue($cashier->can('create', Order::class));
+        $this->actingAs($cashier)->get('/admin/sales/create')->assertOk();
     }
 
     public function test_guest_checkout_and_expiry_protect_stock_from_competing_sales(): void

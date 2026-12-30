@@ -4,11 +4,14 @@ namespace Tests\Feature;
 
 use App\Domain\Inventory\ReceiveNewProduct;
 use App\Domain\Orders\PlaceOrder;
+use App\Domain\Pos\Offline\Allocations;
 use App\Domain\Storefront\PublicCatalog;
 use App\Models\Cart;
+use App\Models\CashierSession;
 use App\Models\Category;
 use App\Models\Color;
 use App\Models\Order;
+use App\Models\PosDevice;
 use App\Models\Product;
 use App\Models\Size;
 use App\Models\StockReceipt;
@@ -98,6 +101,42 @@ class SimplifiedWorkflowTest extends TestCase
             self::assertSame(1, $variants[0]->inventory()->sole()->quantity);
             self::assertSame(0, $variants[0]->inventory()->sole()->reserved_quantity);
             self::assertSame($ordersBefore, Order::count());
+        }
+    }
+
+    public function test_pos_sale_and_offline_allocations_share_the_color_limit(): void
+    {
+        $manager = $this->manager();
+        $receipt = app(ReceiveNewProduct::class)->post($manager, $this->input(1));
+        $variants = $receipt->items()->firstOrFail()->productVariant->productColor->variants()->get();
+        $cashier = User::factory()->create(['password' => 'Example-Strong-Password-42!']);
+        $cashier->assignRole('cashier');
+        $shift = CashierSession::factory()->create(['cashier_id' => $cashier->id]);
+        $ordersBefore = Order::count();
+
+        try {
+            app(PlaceOrder::class)->sell($cashier, [
+                'method' => 1, 'request_id' => (string) Str::uuid(), 'shift_id' => $shift->id,
+                'items' => [
+                    ['product_variant_id' => $variants[0]->id, 'quantity' => 1],
+                    ['product_variant_id' => $variants[1]->id, 'quantity' => 1],
+                ],
+            ]);
+            self::fail('POS must reject two sizes against one color unit.');
+        } catch (ValidationException) {
+            self::assertSame($ordersBefore, Order::count());
+            self::assertSame(1, $variants[0]->inventory()->sole()->quantity);
+        }
+
+        $admin = User::factory()->create(['password' => 'Example-Strong-Password-42!']);
+        $admin->assignRole('super_admin');
+        $device = PosDevice::factory()->create();
+        app(Allocations::class)->add($admin, $device->id, $variants[0]->id, 1);
+        try {
+            app(Allocations::class)->add($admin, $device->id, $variants[1]->id, 1);
+            self::fail('Offline allocation must share the color pool.');
+        } catch (ValidationException) {
+            self::assertSame(1, $variants[0]->inventory()->sole()->offline_allocated_quantity);
         }
     }
 

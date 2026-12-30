@@ -59,7 +59,8 @@ final class PublicCatalog
         }
         if (filled($search = $filters['q'] ?? null)) {
             $pattern = '%'.$search.'%';
-            $query->where(fn ($builder) => $builder->where('name', 'like', $pattern)->orWhere('article', 'like', $pattern)
+            $query->where(fn ($builder) => $builder->where('name', 'like', $pattern)
+                ->when(mb_check_encoding($search, 'ASCII'), fn ($query) => $query->orWhere('article', 'like', $pattern))
                 ->orWhereHas('category', fn ($category) => $category->where('name', 'like', $pattern))
                 ->orWhereHas('brand', fn ($brand) => $brand->where('name', 'like', $pattern)));
         }
