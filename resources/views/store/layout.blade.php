@@ -24,7 +24,7 @@
     $cartToken = session('store.cart_token');
     $cartCount = $cartToken ? \Illuminate\Support\Facades\DB::table('cart_items')->join('carts', 'carts.id', '=', 'cart_items.cart_id')->where('carts.session_token', $cartToken)->sum('cart_items.quantity') : 0;
 @endphp
-<header>
+<header class="store-header">
 <div class="top wrap">
 <details class="mobile-menu"><summary>Menyu</summary><nav>
 <a href="{{ route('store.catalog') }}">Katalog</a>
@@ -45,7 +45,7 @@
 @endif
 @yield('content')
 </main>
-<footer><div class="wrap footer-grid"><a class="brand" href="{{ route('store.home') }}">@include('store.brand')</a><nav><a href="{{ route('store.catalog') }}">Katalog</a><a href="{{ route('customer.account') }}">Shaxsiy kabinet</a></nav>
+<footer><div class="wrap footer-grid"><div class="footer-brand"><a class="brand" href="{{ route('store.home') }}">@include('store.brand')</a><p>Kiyimlar katalogi</p></div><nav><a href="{{ route('store.catalog') }}">Katalog</a><a href="{{ route('customer.account') }}">Shaxsiy kabinet</a></nav>
 <nav>@foreach (config('storefront.information', []) as $page => $info) @if (filled($info['body'] ?? null) && filled($info['title'] ?? null)) <a href="{{ route('store.info', $page) }}">{{ $info['title'] }}</a> @endif @endforeach</nav></div></footer>
 <nav class="bottom" aria-label="Asosiy navigatsiya">
 @foreach (['store.home'=>'Bosh sahifa','store.catalog'=>'Katalog','store.wishlist'=>'Sevimlilar','store.cart'=>'Savat','customer.account'=>'Profil'] as $route=>$label)

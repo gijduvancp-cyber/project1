@@ -4,7 +4,7 @@
 @php
     $money = \App\Domain\Storefront\PublicCatalog::money(...);
 @endphp
-<h1>Savat</h1>
+<div class="page-intro"><p class="eyebrow">XARIDINGIZ</p><h1>Savat</h1><p>Tanlangan mahsulotlarni tekshirib, buyurtmani rasmiylashtiring.</p></div>
 @if ($confirmation = session('order_confirmation'))
 <section class="notice" role="status">
 <h2>Buyurtma qabul qilindi</h2><p>{{ $confirmation['number'] }} · Yetkazilganda naqd to‘lov · {{ $money($confirmation['total']) }}</p>
@@ -33,7 +33,7 @@
 <label>Miqdor<input type="number" name="quantity" min="1" max="2147483647" value="{{ $item->quantity }}" required></label><button>Yangilash</button></form>
 <form method="post" action="{{ route('store.cart.update') }}">@csrf<input type="hidden" name="variant" value="{{ $item->product_variant_id }}"><button class="secondary" name="quantity" value="0">Olib tashlash</button></form></div>
 </article>
-@empty <p class="empty">Savatingiz bo‘sh. <a href="{{ route('store.catalog') }}">Katalogni ko‘rish</a></p>
+@empty <div class="empty cart-empty"><span aria-hidden="true">✳</span><h2>Savatingiz bo‘sh</h2><p>Yoqtirgan mahsulotlaringizni tanlang va shu yerda ko‘ring.</p><a class="button" href="{{ route('store.catalog') }}">Katalogni ko‘rish</a></div>
 @endforelse
 </div>
 @if ($items->isNotEmpty())
