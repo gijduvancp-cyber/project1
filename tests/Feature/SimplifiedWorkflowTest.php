@@ -70,7 +70,7 @@ class SimplifiedWorkflowTest extends TestCase
         $data = $this->input();
         unset($data['colors'][0]['price']);
         $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $data);
-        $variants = $receipt->items()->firstOrFail()->productVariant->productColor->variants()->get();
+        $variants = $receipt->items()->firstOrFail()->productVariant->productColor->variants()->with('productColor.product')->get();
 
         foreach ($variants as $variant) {
             self::assertNull($variant->price_override);
