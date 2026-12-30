@@ -65,6 +65,19 @@ class SimplifiedWorkflowTest extends TestCase
         self::assertSame(1, Product::where('name', $data['name'])->count());
     }
 
+    public function test_common_price_uses_product_fallback_for_each_size(): void
+    {
+        $data = $this->input();
+        unset($data['colors'][0]['price']);
+        $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $data);
+        $variants = $receipt->items()->firstOrFail()->productVariant->productColor->variants()->get();
+
+        foreach ($variants as $variant) {
+            self::assertNull($variant->price_override);
+            self::assertSame('100000.00', $variant->effective_base_price);
+        }
+    }
+
     public function test_storefront_visibility_uses_one_available_unit_across_sizes(): void
     {
         $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $this->input());

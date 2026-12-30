@@ -8,6 +8,7 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\StockReceipt;
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -88,12 +89,14 @@ final class ReceiveNewProduct
                     ]);
                 }
                 $first = null;
+                $colorPrice = $color['price'] ?? $data['common_price'] ?? null;
+                $override = BigDecimal::of($colorPrice)->isEqualTo($base) ? null : $colorPrice;
                 foreach ($data['sizes'] as $sizeId) {
                     $variantId = (string) Str::ulid();
                     $variant = $this->catalog->save(new ProductVariant, [
                         'product_color_id' => $productColor->id, 'size_id' => $sizeId,
                         'sku' => 'AD-'.$variantId, 'barcode' => 'AD'.$variantId,
-                        'price_override' => $color['price'] ?? $data['common_price'] ?? null,
+                        'price_override' => $override,
                         'is_active' => true,
                     ]);
                     $first ??= $variant;
