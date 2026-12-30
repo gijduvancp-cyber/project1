@@ -16,12 +16,12 @@ final class PublicCatalog
     public static function products(): Builder
     {
         return Product::active()->published()->whereHas('category', fn ($query) => $query->where('is_active', true))
-            ->whereHas('variants', fn ($query) => $query->active());
+            ->whereHas('variants', fn ($query) => $query->active()->inStock());
     }
 
     public static function categories(): Builder
     {
-        return Category::where('is_active', true)->whereHas('products', fn ($query) => $query->active()->published()->whereHas('variants', fn ($variants) => $variants->active()));
+        return Category::where('is_active', true)->whereHas('products', fn ($query) => $query->active()->published()->whereHas('variants', fn ($variants) => $variants->active()->inStock()));
     }
 
     public static function cards(array $filters = []): Builder

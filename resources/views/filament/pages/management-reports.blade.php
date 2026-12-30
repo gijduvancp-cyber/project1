@@ -20,7 +20,7 @@
         <x-filament::section heading="Joriy ombor qoldig‘i">
             <p class="adet-metric">{{ $inventory->sellable_units }} dona sotish uchun mavjud qoldiq</p>
             <p>{{ $inventory->physical_units }} dona jismoniy qoldiq · {{ $inventory->low_stock_count }} ta kam qoldiqli SKU</p>
-            <p>{{ $money($inventory->valuation) }} o‘rtacha tannarx bo‘yicha ombor qiymati</p>
+            <p>{{ $inventory->unknown_cost_colors > 0 ? 'Noma’lum tannarxli ranglar bor; to‘liq baho mavjud emas' : $money($inventory->valuation ?? '0') . ' o‘rtacha tannarx bo‘yicha ombor qiymati' }}</p>
         </x-filament::section>
     </div>
 

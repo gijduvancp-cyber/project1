@@ -32,7 +32,7 @@ use Illuminate\Support\LazyCollection;
 
 class ProductResource extends Resource
 {
-    protected static string|\UnitEnum|null $navigationGroup = 'Mahsulotlar';
+    protected static string|\UnitEnum|null $navigationGroup = 'Ombor';
 
     protected static ?string $navigationLabel = 'Barcha mahsulotlar';
 
@@ -80,6 +80,15 @@ class ProductResource extends Resource
                 TextColumn::make('base_price')->label('Narx')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state))->sortable(),
                 TextColumn::make('variants_count')->label('Variantlar')->sortable(),
                 TextColumn::make('available_stock')->label(__('ui.available', locale: 'uz'))->sortable(),
+                TextColumn::make('catalog_visibility')->label('Katalog holati')
+                    ->getStateUsing(fn (Product $record): string => match (true) {
+                        ! $record->is_active => 'Mahsulot faol emas',
+                        ! $record->is_published => 'Nashr qilinmagan',
+                        ! $record->category?->is_active => 'Kategoriya faol emas',
+                        (int) $record->available_stock < 1 => 'Rang qoldig‘i tugagan',
+                        default => 'Ko‘rinadi',
+                    })->badge()->color(fn (Product $record): string => $record->is_active && $record->is_published
+                        && $record->category?->is_active && (int) $record->available_stock > 0 ? 'success' : 'warning'),
                 IconColumn::make('is_active')->label('Faol')->boolean(),
                 IconColumn::make('is_published')->label('Nashr')->boolean(),
                 TextColumn::make('updated_at')->label('Yangilangan')->dateTime(timezone: 'Asia/Tashkent')->sortable()->toggleable(isToggledHiddenByDefault: true),
@@ -119,8 +128,11 @@ class ProductResource extends Resource
     private static function stock(): Builder
     {
         return ProductVariant::query()->join('product_colors', 'product_colors.id', '=', 'product_variants.product_color_id')
-            ->join('inventory', 'inventory.product_variant_id', '=', 'product_variants.id')
-            ->whereColumn('product_colors.product_id', 'products.id')->where('product_variants.is_active', true)
+            ->join('inventory', 'inventory.product_variant_id', '=', 'product_variants.pool_variant_id')
+            ->whereColumn('product_colors.product_id', 'products.id')
+            ->whereExists(fn ($active) => $active->selectRaw('1')->from('product_variants as active_variant')
+                ->whereColumn('active_variant.product_color_id', 'product_colors.id')->where('active_variant.is_active', true))
+            ->whereColumn('product_variants.id', 'product_variants.pool_variant_id')
             ->selectRaw('COALESCE(SUM(inventory.quantity - inventory.reserved_quantity - inventory.offline_allocated_quantity), 0)');
     }
 
@@ -131,6 +143,6 @@ class ProductResource extends Resource
 
     public static function getPages(): array
     {
-        return ['index' => ListProducts::route('/'), 'create' => CreateProduct::route('/create'), 'edit' => EditProduct::route('/{record}/edit')];
+        return ['index' => ListProducts::route('/'), 'edit' => EditProduct::route('/{record}/edit')];
     }
 }

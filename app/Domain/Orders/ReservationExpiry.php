@@ -27,7 +27,8 @@ final class ReservationExpiry
     // The caller holds the variant lock followed by its inventory lock.
     public function releaseLocked(Inventory $inventory): void
     {
-        $reservations = StockReservation::expired()->where('product_variant_id', $inventory->getKey())
+        $reservations = StockReservation::expired()->whereIn('product_variant_id',
+            ProductVariant::where('pool_variant_id', $inventory->getKey())->select('id'))
             ->lockForUpdate()->get();
 
         if ($reservations->isEmpty()) {

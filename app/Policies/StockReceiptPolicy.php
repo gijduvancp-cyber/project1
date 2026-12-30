@@ -9,7 +9,7 @@ class StockReceiptPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('inventory.manage');
+        return ! $user->hasRole('cashier') && $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('inventory.manage');
     }
 
     public function view(User $user): bool

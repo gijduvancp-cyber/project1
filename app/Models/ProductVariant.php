@@ -22,6 +22,7 @@ class ProductVariant extends Model
     {
         return [
             'product_color_id' => 'integer',
+            'pool_variant_id' => 'integer',
             'size_id' => 'integer',
             'price_override' => 'decimal:2',
             'is_active' => 'boolean',
@@ -67,7 +68,7 @@ class ProductVariant extends Model
 
     public function inventory(): HasOne
     {
-        return $this->hasOne(Inventory::class);
+        return $this->hasOne(Inventory::class, 'product_variant_id', 'pool_variant_id');
     }
 
     public function scopeActive(Builder $query): Builder

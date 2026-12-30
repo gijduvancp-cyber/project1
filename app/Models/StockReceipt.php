@@ -18,6 +18,8 @@ class StockReceipt extends Model
 
     protected $fillable = ['supplier_id', 'reference_number'];
 
+    protected $hidden = ['intake_hash'];
+
     protected function casts(): array
     {
         return [

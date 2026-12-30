@@ -6,8 +6,8 @@
 <label>Aniq SKU<input name="sku" value="{{ $sku }}" required maxlength="64"></label><button type="submit">Qoldiqni tekshirish</button>
 </form>
 @if($variant)
-<h2>{{ $variant->productColor->product->name }} · {{ $variant->productColor->color->name }} · {{ $variant->size->name }}</h2>
-<p class="adet-alert adet-alert--warning">Sanoq saqlansa, jismoniy qoldiq tuzatiladi. Band qilingan va oflayn ajratilgan qoldiq o‘zgarmaydi.</p>
+<h2>{{ $variant->productColor->product->name }} · {{ $variant->productColor->color->name }}</h2>
+<p class="adet-alert adet-alert--warning">Bu rangning qoldig‘i barcha razmerlariga umumiy. Sanoq saqlansa, rangning jismoniy qoldig‘i tuzatiladi. Band qilingan va oflayn ajratilgan qoldiq o‘zgarmaydi.</p>
 <p>Jismoniy qoldiq: {{ $variant->inventory?->quantity ?? 0 }} · Band qilingan qoldiq: {{ $variant->inventory?->reserved_quantity ?? 0 }} · Oflayn ajratilgan qoldiq: {{ $variant->inventory?->offline_allocated_quantity ?? 0 }}</p>
 <form method="post" action="{{ route('operations.write','stock') }}" class="adet-filters">@csrf
 <input type="hidden" name="sku" value="{{ $variant->sku }}"><input type="hidden" name="expected" value="{{ $variant->inventory?->quantity ?? 0 }}">

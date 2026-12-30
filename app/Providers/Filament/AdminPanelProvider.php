@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Domain\Operations\Staff;
 use App\Filament\Pages\ManagementReports;
+use App\Filament\Resources\Inventory\StockReceiptResource;
+use App\Filament\Resources\Sales\SaleResource;
 use App\Filament\Support\AdminUi;
 use App\Filament\Widgets\StoreOverview;
 use Filament\Facades\Filament;
@@ -34,7 +36,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName(config('app.name'))
+            ->brandName('ADETTO')
             ->colors(['primary' => Color::Indigo])
             ->sidebarCollapsibleOnDesktop()
             ->darkMode()
@@ -43,24 +45,25 @@ class AdminPanelProvider extends PanelProvider
                 Js::make('adet-admin-sidebar', resource_path('js/filament/admin-sidebar.js')),
             ])
             ->navigationGroups([
-                NavigationGroup::make('Mahsulotlar')->collapsed(),
                 NavigationGroup::make('Ombor')->collapsed(),
                 NavigationGroup::make('Savdo')->collapsed(),
-                NavigationGroup::make('Moliya')->collapsed(),
                 NavigationGroup::make('Foydalanuvchilar')->collapsed(),
                 NavigationGroup::make('Sozlamalar')->collapsed(),
             ])
             ->widgets([StoreOverview::class])
             ->navigationItems([
+                NavigationItem::make('Omborga mahsulot qo‘shish')->group('Ombor')
+                    ->url(fn () => StockReceiptResource::getUrl('create'))
+                    ->visible(fn () => StockReceiptResource::canCreate()),
+                NavigationItem::make('Kassa')->group('Savdo')
+                    ->url(fn () => SaleResource::getUrl('create'))
+                    ->visible(fn () => SaleResource::canCreate()),
                 NavigationItem::make('Xodimlarni boshqarish')->group('Foydalanuvchilar')
                     ->url(fn () => route('operations.index', 'staff'))->visible(fn () => ($user = Filament::auth()->user()) && Staff::permits($user)),
                 NavigationItem::make('Do‘kon sozlamalari')->group('Sozlamalar')
                     ->url(fn () => route('operations.index', 'settings'))->visible(fn () => AdminUi::allows('users.manage')),
                 NavigationItem::make('Inventarizatsiya')->group('Ombor')
                     ->url(fn () => route('operations.index', 'stock'))->visible(fn () => AdminUi::allows('inventory.manage')),
-                ...array_map(fn ($section, $label) => NavigationItem::make($label)->group('Moliya')
-                    ->url(fn () => route('operations.index', $section))->visible(fn () => AdminUi::allows('finance.manage')),
-                    ['settlements', 'expenses', 'audit'], ['Qaytarim hisob-kitobi', 'Xarajatlar', 'Audit']),
             ])
             ->authGuard('web')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')

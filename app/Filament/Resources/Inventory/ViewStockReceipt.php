@@ -11,6 +11,7 @@ class ViewStockReceipt extends ViewRecord
 
     protected function resolveRecord(int|string $key): Model
     {
-        return parent::resolveRecord($key)->load(['supplier', 'receiver', 'items.productVariant']);
+        return parent::resolveRecord($key)->load(['supplier', 'receiver', 'items.productVariant.productColor.product',
+            'items.productVariant.productColor.color']);
     }
 }

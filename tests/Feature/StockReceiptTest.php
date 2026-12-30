@@ -6,8 +6,11 @@ use App\Domain\Inventory\PostStockReceipt;
 use App\Enums\StockMovementType;
 use App\Enums\StockReceiptStatus;
 use App\Filament\Resources\Inventory\CreateStockReceipt;
+use App\Models\Category;
+use App\Models\Color;
 use App\Models\Inventory;
 use App\Models\ProductVariant;
+use App\Models\Size;
 use App\Models\StockMovement;
 use App\Models\StockReceipt;
 use App\Models\StockReceiptItem;
@@ -16,6 +19,7 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -29,19 +33,26 @@ class StockReceiptTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->get('/admin/inventory/stock-receipts')->assertOk();
         $this->get('/admin/inventory/stock-receipts/create')->assertOk();
-        $variant = ProductVariant::factory()->create();
-        $data = $this->receipt($variant);
+        $data = [
+            'request_id' => (string) Str::uuid(),
+            'name' => 'Sinov kiyim',
+            'category_id' => Category::factory()->create()->id,
+            'sizes' => [Size::factory()->create()->id, Size::factory()->create()->id],
+            'common_price' => '150000',
+            'colors' => [['color_id' => Color::factory()->create()->id, 'quantity' => 2]],
+        ];
         Repeater::fake();
 
         Livewire::test(CreateStockReceipt::class)->fillForm($data)
             ->call('create')->assertHasNoFormErrors();
 
-        $receipt = StockReceipt::where('reference_number', 'C2-TEST')->sole();
+        $receipt = StockReceipt::byUuid($data['request_id'])->sole();
         self::assertSame(StockReceiptStatus::Received, $receipt->status);
         self::assertSame($actor->id, $receipt->received_by);
-        self::assertSame('20.25', $receipt->total_cost);
-        self::assertSame('10.125000', $receipt->items()->sole()->unit_cost);
-        $this->get('/admin/inventory/stock-receipts/'.$receipt->id)->assertOk()->assertSee($variant->sku);
+        self::assertNull($receipt->total_cost);
+        self::assertNull($receipt->items()->sole()->unit_cost);
+        self::assertSame(2, $receipt->items()->sole()->productVariant->productColor->variants()->count());
+        $this->get('/admin/inventory/stock-receipts/'.$receipt->id)->assertOk()->assertSee('Sinov kiyim');
         self::assertFalse($actor->can('update', $receipt));
         self::assertFalse($actor->can('delete', $receipt));
     }

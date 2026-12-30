@@ -127,9 +127,11 @@ final class PostSalesReturn
         )->lockForUpdate()->firstOrFail();
         $variants = [];
         $balances = [];
+        $pools = [];
         foreach ($variantIds as $id) {
             $variants[$id] = ProductVariant::query()->lockForUpdate()->findOrFail($id);
-            $balances[$id] = $variants[$id]->inventory()->lockForUpdate()->first();
+            $poolId = $variants[$id]->pool_variant_id;
+            $balances[$id] = $pools[$poolId] ??= $variants[$id]->inventory()->lockForUpdate()->first();
         }
 
         $now = now('UTC');
@@ -169,13 +171,15 @@ final class PostSalesReturn
                     $this->reject('items', 'Omborga qaytarish qoldiq chegarasidan oshadi.');
                 }
 
-                $average = BigDecimal::of($balance->average_cost ?? '0')->multipliedBy($old)
-                    ->plus(BigDecimal::of($item->unit_cost)->multipliedBy($received))
-                    ->dividedBy($old + $received, 6, RoundingMode::HalfUp);
+                $average = $item->unit_cost !== null && ($old === 0 || $balance->average_cost !== null)
+                    ? (string) BigDecimal::of($balance->average_cost ?? '0')->multipliedBy($old)
+                        ->plus(BigDecimal::of($item->unit_cost)->multipliedBy($received))
+                        ->dividedBy($old + $received, 6, RoundingMode::HalfUp)
+                    : null;
                 $balance->forceFill([
-                    'product_variant_id' => $id,
+                    'product_variant_id' => $variants[$id]->pool_variant_id,
                     'quantity' => $old + $received,
-                    'average_cost' => (string) $average,
+                    'average_cost' => $average,
                 ])->save();
                 $this->movement($line, $actor, $id, $received, $item->unit_cost, StockMovementType::Return, $now);
             }
@@ -242,7 +246,7 @@ final class PostSalesReturn
         return $replacement;
     }
 
-    private function movement(Model $line, User $actor, int $id, int $change, string $cost, StockMovementType $type, \DateTimeInterface $now): void
+    private function movement(Model $line, User $actor, int $id, int $change, ?string $cost, StockMovementType $type, \DateTimeInterface $now): void
     {
         $movement = new StockMovement;
         $movement->reference()->associate($line);

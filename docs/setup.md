@@ -2,6 +2,8 @@
 
 See the [Windows/XAMPP guide](windows-xampp.md) for local Windows setup and the [documentation index](index.md) for current workflows.
 
+Current product intake, pooled color stock and the existing-database upgrade are documented in the [simplified store workflow](simplified-store-workflow.md). Older phase sections below are implementation history.
+
 ## Requirements
 
 - PHP 8.3+ with mysqli, mbstring, intl, zip, openssl, required Laravel extensions and pdo_mysql (Laravel/Filament's internal connection only).

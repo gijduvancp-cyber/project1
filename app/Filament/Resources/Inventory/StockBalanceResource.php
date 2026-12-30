@@ -7,7 +7,6 @@ use App\Filament\Support\AdminUi;
 use App\Models\Category;
 use App\Models\Color;
 use App\Models\ProductVariant;
-use App\Models\Size;
 use App\Support\Presentation;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
@@ -38,9 +37,7 @@ class StockBalanceResource extends Resource
         $columns = [
             TextColumn::make('productColor.product.name')->label('Mahsulot')->searchable(),
             TextColumn::make('productColor.color.name')->label('Rang'),
-            TextColumn::make('size.name')->label('Razmer'),
-            TextColumn::make('sku')->label('SKU')->searchable(),
-            TextColumn::make('barcode')->label('Shtrix-kod')->searchable(),
+            TextColumn::make('sku')->label('Rangning asosiy SKU si')->searchable(),
             TextColumn::make('physical')->label(__('ui.physical', locale: 'uz'))->sortable(),
             TextColumn::make('reserved')->label(__('ui.reserved', locale: 'uz'))->sortable(),
             TextColumn::make('offline')->label(__('ui.offline_allocated', locale: 'uz'))->sortable(),
@@ -52,23 +49,23 @@ class StockBalanceResource extends Resource
                 }),
         ];
         if ($costs) {
-            $columns[] = TextColumn::make('unit_cost')->label('O‘rtacha tannarx')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state));
-            $columns[] = TextColumn::make('valuation')->label('Ombor qiymati')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state));
+            $columns[] = TextColumn::make('unit_cost')->label('O‘rtacha tannarx')->placeholder('Noma’lum')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state));
+            $columns[] = TextColumn::make('valuation')->label('Ombor qiymati')->placeholder('Noma’lum')->formatStateUsing(fn ($state) => $state === null ? null : Presentation::money($state));
         }
 
         return $table->modifyQueryUsing(fn (Builder $query) => $query
-            ->leftJoin('inventory', 'inventory.product_variant_id', '=', 'product_variants.id')
+            ->leftJoin('inventory', 'inventory.product_variant_id', '=', 'product_variants.pool_variant_id')
+            ->whereColumn('product_variants.id', 'product_variants.pool_variant_id')
             ->select('product_variants.*')
             ->selectRaw('COALESCE(inventory.quantity, 0) AS physical, COALESCE(inventory.reserved_quantity, 0) AS reserved, COALESCE(inventory.offline_allocated_quantity, 0) AS offline')
             ->selectRaw(self::AVAILABLE.' AS available')
             ->when($costs, fn (Builder $query) => $query->selectRaw('inventory.average_cost AS unit_cost, inventory.quantity * inventory.average_cost AS valuation'))
-            ->with(['productColor.product', 'productColor.color', 'size']))
+            ->with(['productColor.product', 'productColor.color']))
             ->columns($columns)->filters([
                 SelectFilter::make('category')->label('Kategoriya')->options(fn () => Category::orderBy('name')->pluck('name', 'id'))
                     ->searchable()->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($q, $id) => $q->whereHas('productColor.product', fn ($p) => $p->where('category_id', $id)))),
                 SelectFilter::make('color')->label('Rang')->options(fn () => Color::orderBy('name')->pluck('name', 'id'))
                     ->searchable()->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($q, $id) => $q->whereHas('productColor', fn ($p) => $p->where('color_id', $id)))),
-                SelectFilter::make('size_id')->label('Razmer')->options(fn () => Size::orderBy('sort_order')->pluck('name', 'id'))->searchable(),
                 SelectFilter::make('stock')->label('Qoldiq')->options(['zero' => 'Tugagan', 'low' => 'Kam qolgan', 'ok' => 'Yetarli'])
                     ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
                         'zero' => $query->whereRaw(self::AVAILABLE.' = 0'),

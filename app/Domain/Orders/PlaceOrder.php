@@ -127,19 +127,26 @@ final class PlaceOrder
         $products = Product::whereKey($ids->all())->orderBy('id')->lockForUpdate()->with('category')->get()->keyBy('id');
         $now = now('UTC');
         $prepared = [];
+        $pools = [];
+        $requestedByPool = [];
         $subtotal = BigDecimal::zero();
         $discountTotal = BigDecimal::zero();
 
         foreach (collect($lines)->sortBy(fn (array $line) => (int) $line['product_variant_id']) as $key => $line) {
             $variant = ProductVariant::with(['productColor.color', 'size'])->lockForUpdate()->findOrFail($line['product_variant_id']);
             $product = $products[$variant->productColor->product_id];
-            $inventory = $variant->inventory()->lockForUpdate()->first();
-            if ($inventory) {
-                $this->expiry->releaseLocked($inventory);
+            $poolId = $variant->pool_variant_id;
+            if (! array_key_exists($poolId, $pools)) {
+                $pools[$poolId] = $variant->inventory()->lockForUpdate()->first();
+                if ($pools[$poolId]) {
+                    $this->expiry->releaseLocked($pools[$poolId]);
+                }
             }
+            $inventory = $pools[$poolId];
             $quantity = (int) $line['quantity'];
+            $requestedByPool[$poolId] = ($requestedByPool[$poolId] ?? 0) + $quantity;
             if (! $product->is_active || (! $sale && (! $product->is_published || ! $product->category?->is_active)) || ! $variant->is_active ||
-                ! $inventory || $inventory->available_quantity < $quantity) {
+                ! $inventory || $inventory->available_quantity < $requestedByPool[$poolId]) {
                 throw ValidationException::withMessages(["items.{$key}.quantity" => "{$variant->sku} uchun sotish mumkin bo‘lgan qoldiq yetarli emas."]);
             }
 

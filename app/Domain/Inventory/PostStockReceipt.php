@@ -25,19 +25,25 @@ final class PostStockReceipt
         Gate::forUser($actor)->authorize('create', StockReceipt::class);
 
         $data = Validator::make($input, [
-            'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
-            'reference_number' => ['required', 'string', 'ascii', 'max:64'],
+            'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
+            'reference_number' => ['nullable', 'string', 'ascii', 'max:64'],
+            'request_id' => ['nullable', 'uuid'],
             'received_at' => ['required', 'date_format:Y-m-d H:i:s'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*' => ['required', 'array:product_variant_id,quantity,unit_cost'],
             'items.*.product_variant_id' => ['required', 'integer', 'distinct', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:2147483647'],
-            'items.*.unit_cost' => ['required', 'regex:/\A[0-9]{1,12}(?:\.[0-9]{1,6})?\z/'],
+            'items.*.unit_cost' => ['nullable', 'regex:/\A[0-9]{1,12}(?:\.[0-9]{1,6})?\z/'],
         ])->validate();
 
         $total = BigDecimal::zero();
+        $costKnown = true;
         foreach ($data['items'] as $line) {
-            $total = $total->plus(BigDecimal::of($line['unit_cost'])->multipliedBy($line['quantity']));
+            if (! isset($line['unit_cost'])) {
+                $costKnown = false;
+            } else {
+                $total = $total->plus(BigDecimal::of($line['unit_cost'])->multipliedBy($line['quantity']));
+            }
         }
 
         $total = $total->toScale(2, RoundingMode::HalfUp);
@@ -46,15 +52,16 @@ final class PostStockReceipt
         }
 
         try {
-            return DB::transaction(function () use ($actor, $data, $total): StockReceipt {
+            return DB::transaction(function () use ($actor, $data, $total, $costKnown): StockReceipt {
                 $receipt = new StockReceipt;
                 $receipt->forceFill([
-                    'supplier_id' => $data['supplier_id'],
-                    'reference_number' => $data['reference_number'],
+                    'uuid' => $data['request_id'] ?? null,
+                    'supplier_id' => $data['supplier_id'] ?? null,
+                    'reference_number' => $data['reference_number'] ?? null,
                     'received_by' => $actor->getKey(),
                     'received_at' => $data['received_at'],
                     'status' => StockReceiptStatus::Received,
-                    'total_cost' => (string) $total,
+                    'total_cost' => $costKnown ? (string) $total : null,
                 ])->save();
 
                 $lines = collect($data['items'])->sortBy(fn (array $line): int => (int) $line['product_variant_id']);
@@ -85,14 +92,16 @@ final class PostStockReceipt
             throw ValidationException::withMessages(["items.{$key}.quantity" => 'Yangi qoldiq ruxsat etilgan chegaradan oshdi.']);
         }
 
-        $newAverage = BigDecimal::of($inventory->average_cost ?? '0')->multipliedBy($oldQuantity)
-            ->plus(BigDecimal::of($line['unit_cost'])->multipliedBy($line['quantity']))
-            ->dividedBy($newQuantity, 6, RoundingMode::HalfUp);
+        $newAverage = isset($line['unit_cost']) && ($oldQuantity === 0 || $inventory->average_cost !== null)
+            ? (string) BigDecimal::of($inventory->average_cost ?? '0')->multipliedBy($oldQuantity)
+                ->plus(BigDecimal::of($line['unit_cost'])->multipliedBy($line['quantity']))
+                ->dividedBy($newQuantity, 6, RoundingMode::HalfUp)
+            : null;
 
         $inventory->forceFill([
-            'product_variant_id' => $variant->getKey(),
+            'product_variant_id' => $variant->pool_variant_id,
             'quantity' => $newQuantity,
-            'average_cost' => (string) $newAverage,
+            'average_cost' => $newAverage,
         ])->save();
 
         $item = new StockReceiptItem;
@@ -100,7 +109,7 @@ final class PostStockReceipt
             'stock_receipt_id' => $receipt->getKey(),
             'product_variant_id' => $variant->getKey(),
             'quantity' => $line['quantity'],
-            'unit_cost' => $line['unit_cost'],
+            'unit_cost' => $line['unit_cost'] ?? null,
         ])->save();
 
         $movement = new StockMovement;
@@ -109,7 +118,7 @@ final class PostStockReceipt
             'product_variant_id' => $variant->getKey(),
             'type' => StockMovementType::Receipt,
             'quantity_change' => $line['quantity'],
-            'unit_cost' => $line['unit_cost'],
+            'unit_cost' => $line['unit_cost'] ?? null,
             'user_id' => $receipt->received_by,
             'occurred_at' => $receipt->received_at,
         ])->save();

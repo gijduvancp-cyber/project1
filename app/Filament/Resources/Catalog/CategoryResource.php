@@ -15,7 +15,9 @@ use Filament\Tables\Table;
 
 class CategoryResource extends Resource
 {
-    protected static string|\UnitEnum|null $navigationGroup = 'Mahsulotlar';
+    protected static string|\UnitEnum|null $navigationGroup = 'Ombor';
+
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $navigationLabel = 'Kategoriyalar';
 

@@ -18,7 +18,8 @@ final class AdminUi
     {
         $user = Filament::auth()->user();
 
-        return $user && $user->canAccessPanel(Filament::getPanel('admin')) && $user->can($permission);
+        return $user && $user->canAccessPanel(Filament::getPanel('admin'))
+            && (! $user->hasRole('cashier') || $permission === 'pos.sell') && $user->can($permission);
     }
 
     public static function label(\UnitEnum $value): string

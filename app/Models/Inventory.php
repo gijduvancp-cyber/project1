@@ -25,6 +25,7 @@ class Inventory extends Model
             'reserved_quantity' => 'integer',
             'offline_allocated_quantity' => 'integer',
             'average_cost' => 'decimal:6',
+            'is_legacy' => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

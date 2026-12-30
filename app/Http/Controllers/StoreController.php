@@ -30,6 +30,8 @@ final class StoreController
             'productVariant.size',
         ])->get() ?? collect();
         $lineTotals = [];
+        $colorRequested = $items->groupBy(fn ($item) => $item->productVariant->pool_variant_id)
+            ->map(fn ($lines) => $lines->sum('quantity'));
         $estimate = BigDecimal::zero()->toScale(2);
         foreach ($items as $item) {
             $variant = $item->productVariant;
@@ -40,7 +42,7 @@ final class StoreController
             $estimate = $estimate->plus($lineTotals[$item->id]);
         }
 
-        return view('store.cart', compact('items', 'lineTotals', 'estimate'));
+        return view('store.cart', compact('items', 'lineTotals', 'estimate', 'colorRequested'));
     }
 
     public function updateCart(Request $request): RedirectResponse
@@ -66,7 +68,10 @@ final class StoreController
             $item = $items->first();
             $quantity = (int) $data['quantity'] + ($request->input('from_product') === '1' ? ($item?->quantity ?? 0) : 0);
 
-            if (! $variant || $quantity > 2147483647 || $variant->inventory->available_quantity < $quantity) {
+            $otherInColor = $variant ? $cart->items()->where('product_variant_id', '!=', $variant->id)
+                ->whereHas('productVariant', fn ($query) => $query->where('pool_variant_id', $variant->pool_variant_id))
+                ->sum('quantity') : 0;
+            if (! $variant || $quantity > 2147483647 || $variant->inventory->available_quantity < $quantity + $otherInColor) {
                 throw ValidationException::withMessages(['quantity' => 'So‘ralgan jami miqdor endi mavjud emas. Savatni ochib miqdorni kamaytiring.']);
             }
 

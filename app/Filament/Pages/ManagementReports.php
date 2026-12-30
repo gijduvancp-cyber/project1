@@ -11,6 +11,8 @@ use Livewire\WithPagination;
 
 class ManagementReports extends Page
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     use WithPagination;
 
     protected string $view = 'filament.pages.management-reports';
@@ -37,7 +39,7 @@ class ManagementReports extends Page
     {
         $user = Filament::auth()->user();
 
-        return $user && $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('reports.view');
+        return $user && ! $user->hasRole('cashier') && $user->canAccessPanel(Filament::getPanel('admin')) && $user->can('reports.view');
     }
 
     public function mount(): void

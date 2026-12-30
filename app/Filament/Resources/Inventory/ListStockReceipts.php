@@ -11,6 +11,6 @@ class ListStockReceipts extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('Kirim yozish')];
+        return [CreateAction::make()->label('Kirim qo‘shish')];
     }
 }

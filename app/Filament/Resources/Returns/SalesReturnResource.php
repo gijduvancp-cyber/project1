@@ -28,6 +28,8 @@ use Illuminate\Support\Str;
 
 class SalesReturnResource extends Resource
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|\UnitEnum|null $navigationGroup = 'Savdo';
 
     protected static ?string $navigationLabel = 'Qaytarish va almashtirish';

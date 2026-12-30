@@ -1,4 +1,6 @@
-# Database v2.1.0
+# Database v2.2.0
+
+**Current pooled-color rule:** `product_variants.pool_variant_id` points every size in one color to its canonical `inventory.product_variant_id`. Only `inventory.is_legacy=0` rows represent current stock. The [upgrade guide](simplified-store-workflow.md) keeps older per-size inventory snapshots and transaction history. New purchase cost and related valuation may be `NULL` when unknown. Historical phase notes below describe the earlier per-variant design where they conflict with this rule.
 
 ## Model
 
@@ -50,9 +52,9 @@ All status values below are stable application enum codes, not strings; backend 
 
 ## Integrity contracts for next milestones
 
-- Availability = physical inventory quantity minus active reserved and offline allocated units. All updates, receipts, posted sales, returns, reservations and stock movements use a single database transaction and variant row locks in a consistent order.
+- Availability = physical color quantity minus active reserved and offline allocated units, across every size of that color. All writers lock the shared canonical inventory row in a transaction.
 - Use weighted-average cost at receipt posting and snapshot realized cost on each order item at fulfillment. Offline allocation cost snapshots preserve the planned accounting option; exact behavior with concurrent new receipts and disconnected POS must be validated with the business before implementing financial posting. No financial posting engine is implemented yet.
-- All stock variants must have one inventory row. Use a transaction at variant creation; enforce aggregate and movement reconciliation in services and tests. A product image belongs to a product color, not each size.
+- All sizes of a color reference one current inventory row. Older noncanonical rows remain as legacy snapshots. Use a transaction at variant creation; reconcile stock movements by color. A product image belongs to a product color, not each size.
 - Confirm order source/actor/session/fulfillment requirements, cart has user or guest token, category tree is acyclic, one active discount schedule per item, unique default address, totals reconcile, and returns/refunds cannot exceed original sales/payments. DB constraints handle row-level checks and important same-order/same-variant relationships; cross-row logic requires service-layer transactions.
 - MySQL generated columns and unique indexes enforce one primary image per color and one open session per register/cashier. Composite FKs enforce reservation-to-item variant, return item-to-original order, refund-to-original order, allocation-to-item variant and session device-to-register.
 - For POS, authorize registered devices, store all unsent operations durably in IndexedDB, require unique UUID and monotonically increasing device sequence, compare immutable payload hashes, atomically consume per-device allocations and update inventory. Never reclaim stock merely because a device is offline; reconcile or explicitly close the device allocation first. Server checks prices, actor, session and allocation ownership. Offline payments cannot be considered provider-confirmed without server confirmation.

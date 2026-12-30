@@ -106,3 +106,20 @@ VALUES (@expense_category,@cashier,10000,'Demo expense only',DATE(@demo_sale));
 
 INSERT INTO audit_logs (user_id,action,subject_type,subject_id,new_values)
 VALUES (@cashier,'demo.seed','product',@product,JSON_OBJECT('example_only',true));
+CREATE TEMPORARY TABLE color_pool_seed AS
+SELECT pv.product_color_id, MIN(pv.id) AS pool_id,
+       SUM(COALESCE(i.quantity, 0)) AS quantity,
+       SUM(COALESCE(i.reserved_quantity, 0)) AS reserved_quantity,
+       SUM(COALESCE(i.offline_allocated_quantity, 0)) AS offline_allocated_quantity,
+       CASE WHEN SUM(COALESCE(i.quantity, 0)) = 0 THEN NULL
+            ELSE ROUND(SUM(i.quantity * i.average_cost) / SUM(i.quantity), 6) END AS average_cost
+FROM product_variants pv LEFT JOIN inventory i ON i.product_variant_id = pv.id
+GROUP BY pv.product_color_id;
+ALTER TABLE color_pool_seed ADD PRIMARY KEY (product_color_id);
+UPDATE product_variants pv JOIN color_pool_seed p ON p.product_color_id = pv.product_color_id SET pv.pool_variant_id = p.pool_id;
+UPDATE inventory i JOIN color_pool_seed p ON p.pool_id = i.product_variant_id
+SET i.quantity = p.quantity, i.reserved_quantity = p.reserved_quantity,
+    i.offline_allocated_quantity = p.offline_allocated_quantity, i.average_cost = p.average_cost;
+UPDATE inventory i JOIN product_variants pv ON pv.id = i.product_variant_id
+SET i.is_legacy = (pv.id <> pv.pool_variant_id);
+DROP TEMPORARY TABLE color_pool_seed;

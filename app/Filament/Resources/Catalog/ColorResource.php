@@ -19,7 +19,9 @@ class ColorResource extends Resource
 
     protected static ?string $navigationLabel = 'Ranglar';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Mahsulotlar';
+    protected static string|\UnitEnum|null $navigationGroup = 'Ombor';
+
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?string $modelLabel = 'rang';
 
