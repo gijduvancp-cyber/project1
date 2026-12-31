@@ -6,6 +6,7 @@ use App\Domain\Operations\Settlements;
 use App\Domain\Orders\PlaceOrder;
 use App\Domain\Returns\PostSalesReturn;
 use App\Enums\OrderPaymentStatus;
+use App\Models\CashierSession;
 use App\Models\Inventory;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -38,6 +39,10 @@ class StoreOperationsTest extends TestCase
         $service->refund($manager, $return->id, $data);
         self::assertSame(1, $return->refunds()->count());
         self::assertNull($return->refunds()->sole()->cashier_session_id);
+        $historicalShift = CashierSession::factory()->create(['cashier_id' => $manager->id]);
+        $return->refunds()->sole()->forceFill(['cashier_session_id' => $historicalShift->id])->save();
+        $service->refund($manager, $return->id, $data);
+        self::assertSame($historicalShift->id, $return->refunds()->sole()->cashier_session_id);
         self::assertSame(OrderPaymentStatus::PartiallyRefunded, $order->fresh()->payment_status);
         $this->expectException(ValidationException::class);
         $service->refund($manager, $return->id, array_replace($data, ['request_id' => (string) Str::uuid(), 'amount' => '2.51']));

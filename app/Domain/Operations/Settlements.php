@@ -61,8 +61,7 @@ final class Settlements
             $existing = Refund::byUuid($data['request_id'])->first();
             if ($existing) {
                 if ($existing->return_id !== $return->id || $existing->payment_id !== $payment->id
-                    || ! $amount->isEqualTo($existing->amount) || $existing->external_refund_id !== ($data['reference'] ?? null)
-                    || $existing->cashier_session_id !== null) {
+                    || ! $amount->isEqualTo($existing->amount) || $existing->external_refund_id !== ($data['reference'] ?? null)) {
                     $this->reject('So‘rov boshqa qaytarimga tegishli.');
                 }
 
@@ -129,7 +128,7 @@ final class Settlements
                     ->where('action', 'exchange.collected')->first();
                 if ($record && $record->new_values['request'] === $data['request_id']
                     && $record->new_values['reference'] === ($data['reference'] ?? null)
-                    && $existing->method === $method && $existing->cashier_session_id === null) {
+                    && $existing->method === $method) {
                     return;
                 }
                 $this->reject('Almashtiruv to‘lovi avval yozilgan.');
