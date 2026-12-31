@@ -46,6 +46,9 @@ class PosShiftTest extends TestCase
         self::assertSame(2, $firstStock->fresh()->quantity);
         self::assertSame(2, $secondStock->fresh()->quantity);
         self::assertSame(2, StockMovement::whereIn('product_variant_id', [$first->id, $second->id])->count());
+        $this->withSession(['cashier.sale_request_id' => $payload['request_id']])
+            ->get('/admin/sales/create')->assertRedirect('/admin/sales/'.$sale->id);
+        $this->get('/admin/sales/create?new=1')->assertOk();
         $this->get(route('pos.receipt', $sale->order_number))->assertOk()->assertSee('Fiskal chek emas.');
     }
 
