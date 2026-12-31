@@ -52,10 +52,6 @@ final class Staff
                     throw ValidationException::withMessages(['role' => 'Kamida bitta faol boshqaruvchi qolishi kerak.']);
                 }
             }
-            $openShift = ! $creating && $target->cashierSessions()->open()->exists();
-            if ($openShift && (! $active || $roles !== [$data['role']])) {
-                throw ValidationException::withMessages(['active' => 'Avval xodimning ochiq smenasini yoping.']);
-            }
             if ($creating) {
                 $target->fill(['name' => $data['name'], 'email' => $data['email']]);
             }

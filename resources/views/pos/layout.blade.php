@@ -9,22 +9,15 @@
 </head>
 <body>
 <header class="top"><div class="wrap top-inner">
-<a class="brand" href="{{ route('pos.home') }}">@include('store.brand') <span>Kassa</span></a>
+<a class="brand" href="{{ url('/admin/sales/create') }}">@include('store.brand') <span>Kassa</span></a>
 @auth('web')
 <nav aria-label="Kassa navigatsiyasi">
-@if(\App\Domain\Pos\PosAccess::sell(auth('web')->user()))
-<a href="{{ asset('pos/offline.html') }}">Oflayn kassa</a>
-@endif
-@if(\App\Domain\Pos\PosAccess::manage(auth('web')->user()))
-<a href="{{ route('pos.offline.manage') }}">Oflayn ajratmalar</a>
-@endif
 @if(\App\Domain\Pos\PosAccess::sell(auth('web')->user()) || \App\Domain\Pos\PosAccess::manage(auth('web')->user()))
-<a href="{{ route('pos.history') }}">Savdolar va smenalar</a>
+<a href="{{ url('/admin/sales') }}">Savdolar tarixi</a>
 @endif
 @if(\App\Domain\Pos\PosAccess::labels(auth('web')->user()))
 <a href="{{ route('pos.labels') }}">Shtrix-kod yorliqlari</a>
 @endif
-<form action="{{ route('pos.logout') }}" method="post">@csrf<button type="submit" class="quiet">Chiqish</button></form>
 </nav>
 @endauth
 </div></header>

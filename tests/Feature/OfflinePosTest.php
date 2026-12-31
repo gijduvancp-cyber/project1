@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Pos\Offline\Allocations;
+use App\Domain\Pos\Offline\DeviceState;
 use App\Domain\Pos\Offline\Pairing;
 use App\Domain\Pos\Offline\SynchronizeSale;
 use App\Domain\Pos\Shifts;
@@ -17,6 +18,28 @@ use Tests\TestCase;
 
 class OfflinePosTest extends TestCase
 {
+    public function test_retirement_requires_explicit_reconciliation_and_keeps_physical_stock(): void
+    {
+        $manager = User::factory()->create(['password' => 'Offline-Manager-Test-42!']);
+        $manager->assignRole('super_admin');
+        $device = PosDevice::factory()->create();
+        $variant = ProductVariant::factory()->create();
+        $stock = Inventory::factory()->create(['product_variant_id' => $variant->id, 'quantity' => 5]);
+        app(Allocations::class)->add($manager, $device->id, $variant->id, 2);
+        $this->artisan('project1:retire-offline', ['--device' => $device->id])->assertFailed();
+        self::assertSame(2, $stock->fresh()->offline_allocated_quantity);
+        DeviceState::put('lease.'.$device->id, ['actor' => $manager->id]);
+        $this->artisan('project1:retire-offline', ['--device' => $device->id,
+            '--actor' => $manager->email, '--confirm' => 'RECONCILED-'.$device->id, '--note' => 'Premature'])->assertFailed();
+        self::assertSame(2, $stock->fresh()->offline_allocated_quantity);
+        DeviceState::delete('lease.'.$device->id);
+        $this->artisan('project1:retire-offline', ['--device' => $device->id,
+            '--actor' => $manager->email, '--confirm' => 'RECONCILED-'.$device->id, '--note' => 'Device queue and cash verified'])->assertSuccessful();
+        self::assertSame(0, $stock->fresh()->offline_allocated_quantity);
+        self::assertSame(5, $stock->fresh()->quantity);
+        self::assertFalse($device->fresh()->is_active);
+    }
+
     public function test_offline_stock_and_cash_are_posted_once_at_the_frozen_price(): void
     {
         $manager = User::factory()->create(['password' => 'Offline-Manager-Test-42!']);
@@ -28,7 +51,7 @@ class OfflinePosTest extends TestCase
         $variant = ProductVariant::factory()->create(['price_override' => '3.00']);
         $balance = Inventory::factory()->create(['product_variant_id' => $variant->id, 'quantity' => 5, 'reserved_quantity' => 1]);
 
-        $this->actingAs($manager, 'web')->get('/pos/offline/manage')->assertOk();
+        $this->actingAs($manager, 'web')->get('/pos/offline/manage')->assertStatus(410);
         app(Allocations::class)->add($manager, $device->id, $variant->id, 3);
         self::assertSame(1, $balance->fresh()->available_quantity);
         $secret = str_repeat('a', 64);

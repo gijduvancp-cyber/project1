@@ -8,9 +8,9 @@
 </div>
 <article class="slip slip-{{ $width }}">
 <h1>ADETTO</h1><p>{{ __('ui.final_receipt', locale:'uz') }}</p><p>{{ $order->order_number }}</p>
-@if($order->cashier_session_id)<p>So‘rov: {{ $order->uuid }}</p>@endif
+@if($order->uuid)<p>So‘rov: {{ $order->uuid }}</p>@endif
 <p>{{ ($order->sold_at ?? $order->created_at)->copy()->setTimezone('Asia/Tashkent')->format('d.m.Y H:i') }}<br>
-{{ $order->cashierSession?->cashRegister?->name }} · {{ $order->creator?->name }}</p>
+@if($order->cashierSession?->cashRegister){{ $order->cashierSession->cashRegister->name }} · @endif{{ $order->creator?->name }}</p>
 @foreach($order->items->sortBy('line_number') as $item)
 <div class="slip-line"><strong>{{ $item->product_name }}</strong><br>{{ $item->color_name }} · {{ $item->size_name }}<br>
 {{ $item->quantity }} × {{ \App\Support\Presentation::money($item->unit_price) }} · {{ \App\Support\Presentation::money($item->total) }}

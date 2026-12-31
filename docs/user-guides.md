@@ -4,10 +4,10 @@
 
 ## Administrator
 
-1. `/admin/login` orqali ish e-mail va parol bilan kiring. **Xodimlarni boshqarish** bo‘limida faqat super administrator ruxsat etilgan rolni, hisob holatini va parolni o‘zgartira oladi. Avval kassirning smenasini yoping. O‘z parolingiz bilan amalni tasdiqlang.
+1. `/admin/login` orqali ish e-mail va parol bilan kiring. **Xodimlarni boshqarish** bo‘limida faqat super administrator ruxsat etilgan rolni, hisob holatini va parolni o‘zgartira oladi. O‘z parolingiz bilan amalni tasdiqlang.
 2. **Do‘kon sozlamalari** bo‘limida tasdiqlangan aloqa va axborot matni, e’lon va COD band muddatini kiriting. Bo‘sh sahifa havolasi chiqmaydi. Provayder kalitlarini bu yerga yozmang.
 3. `reports.view` bo‘lsa `/admin/management-reports` da Toshkent sanalarini tanlang. Moliya sahifalari faol menyuda ko‘rinmaydi; tarixiy moliyaviy amallar tegishli ruxsatli mas’ul xodimga URL orqali saqlanadi.
-4. Zaxira olishdan oldin oflayn qurilmalarni solishtiring va juftlikdan chiqaring. MySQL nusxasi hamda ayni vaqtdagi rasmlarni birga saqlang. [Zaxira va tiklash](phase-d5.md#local-backup-and-recovery).
+4. Eski oflayn qurilmalar qolgan bo‘lsa, [yangilash tartibi](single-online-cashier.md) bo‘yicha navbatni va ajratmani solishtiring. MySQL nusxasi hamda ayni vaqtdagi rasmlarni birga saqlang. [Zaxira va tiklash](phase-d5.md#local-backup-and-recovery).
 
 ## Katalog va ombor xodimi
 
@@ -15,21 +15,18 @@
 2. Har bir rangning rasmlari va **rang bo‘yicha umumiy** kelgan donasini yozing. Umumiy sotuv narxi yoki alohida rang narxini belgilang. Tizim ichki SKU, artikul va shtrix-kodlarni yaratadi. Xarid tannarxi kiritilmaydi va noma’lum bo‘lib qoladi. [Yangi kirim](simplified-store-workflow.md).
 3. `products.manage` bilan **Ombor → Barcha mahsulotlar** da mavjud mahsulotni tahrirlash, rang rasmlari, narx va chegirmalarni boshqarish mumkin. Mahsulot yaratish shu tahrir yo‘lida qilinmaydi.
 4. **Inventarizatsiya** bo‘limida SKU bo‘yicha qoldiqni oching, sanang va sabab yozing. Qoldiq o‘zgargan bo‘lsa qayta sanang. Band va oflayn ajratilgan birliklar jismoniy qoldiqda qolishi kerak. [Sanoq](phase-d5.md#physical-counts).
-5. Oflayn ajratmani `finance.manage` va panel ruxsati bor mas’ul xodim `/pos/offline/manage` orqali beradi. U kassaga biriktirilgan qurilma, SKU va miqdorni tanlaydi. Ajratma onlayn mavjud qoldiqdan chiqadi. [Ajratmalar](phase-d4.md).
+5. Yangi oflayn ajratma berilmaydi. Avvalgi ajratmalar uchun [bir martalik solishtirish](single-online-cashier.md) tartibidan foydalaning.
 
 ## Kassir
 
-1. Faol `cashier` roli va `pos.sell` bilan `/admin/login` ga kiring. **Savdo → Kassa** da faol qurilmani tanlab sanalgan boshlang‘ich naqd bilan smenani oching. Kassir adminning boshqa boshqaruv bo‘limlariga kira olmaydi.
-2. Admin kassasida nom yoki shtrix-kod bilan variantni qidiring, rang, razmer va miqdorni tanlang, qatorlarni qo‘shing. Tezkor skanerlash avvalgi `/pos` sahifasida mavjud; u ham ayni smena va sotuv xizmatini ishlatadi.
-3. Naqd uchun olingan pulni kiriting va qaytimni tekshiring. Karta uchun tashqi terminal chekini va summasini tekshirgach tasdiqlang. Javob yo‘qolsa qayta pul olmang. O‘sha so‘rovni qayta yuboring yoki tarix bilan solishtiring.
-4. **Hisoblash** savdoni bir marta yozadi. **Savdolar tarixi** da o‘z savdolaringizni ko‘ring. Chek va smena yopish mavjud `/pos` yo‘lida qolgan. [POS va chek](phase-d3.md).
+1. Faol `cashier` roli va `pos.sell` bilan `/admin/login` ga kiring. **Savdo → Kassa**ni oching; smena yoki qurilma tanlanmaydi. Kassirning boshqa boshqaruv bo‘limlariga kirishi cheklangan.
+2. Har bir qatorning ichida nom, SKU yoki shtrix-kod bilan mahsulot, rang va razmerni tanlang; miqdorni kiriting. **Yana mahsulot** orqali ko‘p qatorli savdo qiling.
+3. Naqd summani yoki tashqi terminalda tasdiqlangan summani kiriting, **Hisoblash**ni bosing. Javob yo‘qolsa pulni qayta olmang: Kassa sahifasini yangilab server natijasini tekshiring.
+4. **Savdolar tarixi**da yozilgan savdoni va chekni ko‘ring. Keyingi xarid uchun **Yangi savdo**ni bosing. [Yagona Kassa tafsilotlari](single-online-cashier.md).
 
-## Oflayn kassir
+## Eski oflayn qurilma
 
-1. Mas’ul xodim qoldiq ajratgach, onlayn smenada **Oflayn kassa** → **Qurilmani juftlash** ni bosing. Brauzer doimiy xotiraga ruxsat berishi kerak.
-2. Aloqa uzilganda ajratilgan SKUdan naqd savdo qiling. «Qurilmada saqlandi» xabarini kuting. Vaqtinchalik oflayn chek server hali savdoni qabul qilmaganini ko‘rsatadi.
-3. Aloqa qaytganda **Navbatni yuborish** ni bosing yoki avtomatik yuborishni kuting. Rad etilgan savdoni va amalda olingan naqdni mas’ul xodimga ko‘rsating. Qurilma yo‘qolsa, zaxira va cheklar bilan tekshiruv boshlang.
-4. Navbat solishtirilgach juftlashni yakunlang. Keyin onlayn smenani yoping. [Oflayn ish va yo‘qolgan qurilma](phase-d4.md).
+Yangi oflayn savdo yo‘q. Avvalgi qurilmada navbat qolgan bo‘lsa, ma’lumotni o‘chirmang va [bir martalik solishtirish tartibi](single-online-cashier.md) bo‘yicha rahbarga murojaat qiling.
 
 ## Buyurtma va qaytarim xodimi
 

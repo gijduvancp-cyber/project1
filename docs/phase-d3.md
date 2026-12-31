@@ -1,5 +1,7 @@
 # Phase D3 · ADETTO kassasi
 
+> Tarixiy D3 tavsifi. Hozirgi yagona Kassa va yangilash tartibi: [single-online-cashier.md](single-online-cashier.md).
+
 Open `/pos` over HTTPS or on localhost. Cashiers sign in with the staff email and password. An active staff account with `pos.sell` can sell. The seeded cashier role needs no `admin.access`. The POS uses the existing web staff guard, while customer accounts keep their own guard. Set staff passwords through the established staff account process. Demo accounts without passwords cannot sign in.
 
 ## Registers and shifts

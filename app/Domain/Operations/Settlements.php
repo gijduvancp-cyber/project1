@@ -57,13 +57,11 @@ final class Settlements
             [$order, $return] = $this->lockReturn($returnId, $orderId);
             $payment = $order->payments()->where('status', PaymentStatus::Succeeded)->lockForUpdate()->findOrFail($data['payment']);
             $amount = BigDecimal::of($data['amount']);
-            $cash = $payment->method === PaymentMethod::Cash;
             $provider = in_array($payment->method, [PaymentMethod::Payme, PaymentMethod::Click], true);
             $existing = Refund::byUuid($data['request_id'])->first();
             if ($existing) {
                 if ($existing->return_id !== $return->id || $existing->payment_id !== $payment->id
-                    || ! $amount->isEqualTo($existing->amount) || $existing->external_refund_id !== ($data['reference'] ?? null)
-                    || $existing->cashier_session_id !== ($cash ? (int) ($data['shift'] ?? 0) : null)) {
+                    || ! $amount->isEqualTo($existing->amount) || $existing->external_refund_id !== ($data['reference'] ?? null)) {
                     $this->reject('So‘rov boshqa qaytarimga tegishli.');
                 }
 
@@ -83,26 +81,19 @@ final class Settlements
             if ($payment->method === PaymentMethod::Card && blank($data['reference'] ?? null)) {
                 $this->reject('Terminal qaytarim raqamini kiriting.');
             }
-            if (! $cash && ! empty($data['shift'])) {
-                $this->reject('Faqat naqd qaytarim uchun smena tanlanadi.');
-            }
             if (filled($data['reference'] ?? null) && Refund::where('payment_id', $payment->id)->where('external_refund_id', $data['reference'])->exists()) {
                 $this->reject('Bu tashqi qaytarim raqami ishlatilgan.');
-            }
-            $shift = $cash ? Drawer::shift($data['shift'] ?? null) : null;
-            if ($shift && Drawer::expected($shift)->isLessThan($amount)) {
-                $this->reject('Kassadagi hisoblangan naqd qaytarim uchun yetarli emas.');
             }
             $refund = new Refund;
             $refund->forceFill([
                 'uuid' => $data['request_id'], 'return_id' => $return->id, 'order_id' => $order->id, 'payment_id' => $payment->id,
-                'cashier_session_id' => $shift?->id, 'amount' => (string) $amount,
+                'cashier_session_id' => null, 'amount' => (string) $amount,
                 'external_refund_id' => $data['reference'] ?? null, 'status' => $provider ? RefundStatus::Pending : RefundStatus::Succeeded,
                 'refunded_at' => $provider ? null : now('UTC'),
             ])->save();
             Audit::record($actor, 'refund.recorded', $refund, after: [
                 'return' => $return->id, 'order' => $order->id, 'amount' => (string) $amount,
-                'status' => $refund->status->name, 'method' => $payment->method->name, 'shift' => $shift?->id,
+                'status' => $refund->status->name, 'method' => $payment->method->name,
             ]);
             if (! $provider) {
                 $paid = $order->payments()->where('status', PaymentStatus::Succeeded)->sum('amount');
@@ -131,24 +122,20 @@ final class Settlements
             if ($method === PaymentMethod::Card && blank($data['reference'] ?? null)) {
                 $this->reject('Terminal to‘lov raqamini kiriting.');
             }
-            if ($method === PaymentMethod::Card && ! empty($data['shift'])) {
-                $this->reject('Faqat naqd to‘lov uchun smena tanlanadi.');
-            }
             $existing = $replacement->payments()->first();
             if ($existing) {
                 $record = AuditLog::where('subject_type', $return->getMorphClass())->where('subject_id', $return->id)
                     ->where('action', 'exchange.collected')->first();
                 if ($record && $record->new_values['request'] === $data['request_id']
                     && $record->new_values['reference'] === ($data['reference'] ?? null)
-                    && $existing->method === $method && $existing->cashier_session_id === ($method === PaymentMethod::Cash ? (int) ($data['shift'] ?? 0) : null)) {
+                    && $existing->method === $method) {
                     return;
                 }
                 $this->reject('Almashtiruv to‘lovi avval yozilgan.');
             }
-            $shift = $method === PaymentMethod::Cash ? Drawer::shift($data['shift'] ?? null) : null;
             $payment = $replacement->payments()->make()->forceFill([
                 'uuid' => $data['request_id'], 'method' => $method, 'status' => PaymentStatus::Succeeded,
-                'cashier_session_id' => $shift?->id, 'amount' => (string) $amount, 'paid_at' => now('UTC'),
+                'cashier_session_id' => null, 'amount' => (string) $amount, 'paid_at' => now('UTC'),
             ]);
             $payment->save();
             Audit::record($actor, 'exchange.collected', $return, after: [

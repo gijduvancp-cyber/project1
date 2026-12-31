@@ -41,8 +41,7 @@ Ikkinchi terminalda shu papkadan `php artisan schedule:work` ishlating. U band q
 | --- | --- |
 | Veb-do‘kon | http://localhost:8000/ |
 | Admin | http://localhost:8000/admin |
-| Onlayn kassa | http://localhost:8000/pos |
-| Oflayn kassa | http://localhost:8000/pos/offline.html |
+| Yagona onlayn Kassa | http://localhost:8000/admin/sales/create |
 
 Onlayn va oflayn kassa mavjud. Haqiqiy skaner, printer va aloqa uzilishi bilan tekshirish [E1](phase-e1-checklist.md) uchun rejalashtirilgan. Oflayn kassa localhost yoki HTTPS, doimiy IndexedDB xotirasi, Web Locks va Service Worker talab qiladi. Lokal sozlashda bir xil origin ishlating. `127.0.0.1`, `localhost` va boshqa portlar alohida origin hisoblanadi. XAMPP Apache kerak bo‘lsa, faqat `C:\dev\project1\public` katalogini document root qiling. Repozitoriy ildizi va `db.php` HTTP orqali ochilmasligi kerak.
 
@@ -53,8 +52,8 @@ Onlayn va oflayn kassa mavjud. Haqiqiy skaner, printer va aloqa uzilishi bilan t
 - **could not find driver / mysqli missing:** CLI `php.ini` da mos DLL ni faollashtiring va `php -m` ni takrorlang.
 - **Application key missing / eski sozlama:** `php artisan key:generate` faqat yangi lokal `.env` uchun. Sozlama o‘zgargach `php artisan optimize:clear` ishlating.
 - **Vite manifest missing:** Node 22 bilan `npm install` va `npm run build` ni takrorlang.
-- **Admin yoki kassa 403:** faol xodim, to‘g‘ri parol va tegishli ruxsatni tekshiring. Kassir uchun `pos.sell`, admin uchun `admin.access` kerak. Kassa va qurilmani vakolatli moliya xodimi yaratadi.
-- **Oflayn rejim tayyorlanmadi:** xavfsiz origin va doimiy brauzer xotirasi ruxsatini tekshiring. Onlayn ochiq smenadan juftlang. Hal qilinmagan navbat turganda brauzer xotirasini tozalamang.
+- **Admin yoki kassa 403:** faol xodim, to‘g‘ri parol va tegishli ruxsatni tekshiring. Kassir uchun `pos.sell`, admin uchun `admin.access` kerak. Kassa uchun smena yoki qurilma tanlash shart emas.
+- **Eski oflayn navbat:** yangi savdo yozmang. Qurilma xotirasini saqlang va [bir martalik solishtirish tartibini](single-online-cashier.md) bajaring.
 - **Band qoldiq bo‘shamayapti:** scheduler terminali va `php artisan schedule:list` ni tekshiring. Zaruratda `php artisan project1:expire-reservations` ishlating.
 
 [Amaliy qo‘llanmalar](user-guides.md) · [E1 sinov rejasi](phase-e1-checklist.md)
