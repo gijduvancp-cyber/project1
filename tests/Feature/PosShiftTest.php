@@ -78,6 +78,32 @@ class PosShiftTest extends TestCase
         self::assertSame(0, $stock->fresh()->quantity);
     }
 
+    public function test_terminal_sale_requires_confirmed_exact_amount(): void
+    {
+        $cashier = User::factory()->create(['password' => 'Cashier-Integration-42!']);
+        $cashier->assignRole('cashier');
+        $variant = ProductVariant::factory()->create(['price_override' => '11.50']);
+        $stock = Inventory::factory()->create(['product_variant_id' => $variant->id, 'quantity' => 2]);
+        $payload = ['request_id' => (string) Str::uuid(), 'method' => 2,
+            'items' => [['product_variant_id' => $variant->id, 'quantity' => 1]], 'expected_total' => '11.50'];
+        try {
+            app(PlaceOrder::class)->sell($cashier, $payload);
+            self::fail('An unconfirmed terminal amount cannot be posted.');
+        } catch (ValidationException) {
+            self::assertSame(0, Order::where('created_by', $cashier->id)->count());
+        }
+        try {
+            app(PlaceOrder::class)->sell($cashier, [...$payload, 'card_collected' => true, 'expected_total' => '10.00']);
+            self::fail('A stale terminal amount cannot be posted.');
+        } catch (ValidationException) {
+            self::assertSame(2, $stock->fresh()->quantity);
+        }
+        $sale = app(PlaceOrder::class)->sell($cashier, [...$payload, 'card_collected' => true]);
+        self::assertSame('11.50', $sale->payments()->sole()->amount);
+        self::assertNull($sale->payments()->sole()->cashier_session_id);
+        self::assertSame(1, $stock->fresh()->quantity);
+    }
+
     public function test_historical_sale_keeps_its_shift_link_and_receipt(): void
     {
         $cashier = User::factory()->create(['password' => 'Cashier-Integration-42!']);
