@@ -3,18 +3,16 @@
 namespace App\Filament\Resources\Sales;
 
 use App\Domain\Orders\OrderPricing;
-use App\Domain\Pos\Shifts;
+use App\Domain\Orders\PlaceOrder;
 use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Filament\Support\AdminUi;
 use App\Models\Order;
-use App\Models\PosDevice;
 use App\Models\ProductVariant;
 use App\Support\Presentation;
 use Brick\Math\BigDecimal;
-use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
@@ -25,15 +23,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
-use Livewire\Component;
 
 class SaleResource extends Resource
 {
@@ -68,57 +63,43 @@ class SaleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Hidden::make('request_id')->default(fn () => (string) Str::uuid()),
-            Select::make('shift_id')->label('Ochiq smena')->options(fn () => Filament::auth()->user()?->cashierSessions()
-                ->open()->with('cashRegister')->get()->mapWithKeys(fn ($shift) => [$shift->id => $shift->cashRegister->name.' #'.$shift->id]))
-                ->default(fn () => Filament::auth()->user()?->cashierSessions()->open()->value('id'))->required(),
-            Actions::make([
-                Action::make('openShift')->label('Smena ochish')->schema([
-                    Select::make('device')->label('Kassa qurilmasi')->options(fn () => PosDevice::where('is_active', true)
-                        ->whereHas('cashRegister', fn ($query) => $query->where('is_active', true))
-                        ->with('cashRegister')->get()->mapWithKeys(fn ($device) => [$device->id => $device->cashRegister->name.' · '.$device->name]))
-                        ->required(),
-                    TextInput::make('cash')->label('Boshlang‘ich naqd pul (UZS)')->required()->regex(Shifts::MONEY),
-                ])->action(function (array $data, Component $livewire): void {
-                    app(Shifts::class)->open(Filament::auth()->user(), (int) $data['device'], $data['cash']);
-                    $livewire->redirect(self::getUrl('create'));
-                }),
-            ]),
-            Select::make('method')->label('To‘lov usuli')->options([1 => 'Naqd', 2 => 'Karta (terminal)'])->required()->in([1, 2])->live(),
-            TextInput::make('tender')->label('Olingan naqd pul (UZS)')->inputMode('decimal')->regex(Shifts::MONEY)
+            Hidden::make('request_id')->default(fn () => CreateSale::draftRequestId()),
+            Repeater::make('items')->label('Savdo qatorlari')->minItems(1)->maxItems(50)->defaultItems(1)
+                ->addActionLabel('Yana mahsulot')->schema([
+                    Select::make('product_variant_id')->label('Mahsulot · rang · razmer')->searchable()->live()
+                        ->getSearchResultsUsing(fn (string $search) => ProductVariant::active()
+                            ->whereHas('productColor.product', fn ($query) => $query->active())
+                            ->where(fn ($query) => $query->where('barcode', $search)->orWhere('sku', 'like', $search.'%')
+                                ->orWhereHas('productColor.product', fn ($product) => $product->where('name', 'like', '%'.$search.'%')))
+                            ->with(['productColor.product', 'productColor.color', 'size'])->limit(30)->get()
+                            ->mapWithKeys(fn (ProductVariant $variant) => [$variant->id => $variant->productColor->product->name.' · '.$variant->productColor->color->name.' · '.$variant->size->name.' · '.$variant->barcode]))
+                        ->getOptionLabelUsing(function ($value): ?string {
+                            $variant = ProductVariant::with(['productColor.product', 'productColor.color', 'size'])->find($value);
+
+                            return $variant ? $variant->productColor->product->name.' · '.$variant->productColor->color->name.' · '.$variant->size->name : null;
+                        })
+                        ->disableOptionsWhenSelectedInSiblingRepeaterItems()->required()->exists('product_variants', 'id'),
+                    TextInput::make('quantity')->label('Miqdor')->integer()->minValue(1)->maxValue(2147483647)->default(1)->required()->live(onBlur: true),
+                    Text::make(function (Get $get): string {
+                        $variant = ProductVariant::with('productColor.product')->find($get('product_variant_id'));
+                        if (! $variant) {
+                            return '';
+                        }
+
+                        $quantity = max(1, min(2147483647, (int) $get('quantity')));
+                        $price = BigDecimal::of($variant->effective_base_price);
+                        $discount = $variant->productColor->product->discounts()->currentlyActive()->orderByDesc('starts_at')->orderByDesc('id')->first();
+
+                        return $price->multipliedBy($quantity)->minus(OrderPricing::discount($price, $quantity, $discount)).' UZS · taxminiy qator summasi';
+                    }),
+                ])->columns(2)->columnSpanFull(),
+            Select::make('method')->label('To‘lov usuli')->options([1 => 'Naqd', 2 => 'Karta (terminal)'])->default(1)->required()->in([1, 2])->live(),
+            TextInput::make('tender')->label('Olingan naqd pul (UZS)')->inputMode('decimal')->regex(PlaceOrder::MONEY)
                 ->visible(fn (Get $get) => (int) $get('method') === 1),
-            TextInput::make('expected_total')->label('Terminalda olingan summa (UZS)')
+            TextInput::make('expected_total')->label('Terminalda olingan summa (UZS)')->regex(PlaceOrder::MONEY)
                 ->visible(fn (Get $get) => (int) $get('method') === 2)->required(),
             Checkbox::make('card_collected')->label('Terminalda to‘lov tasdiqlangan')
                 ->visible(fn (Get $get) => (int) $get('method') === 2),
-            Repeater::make('items')->minItems(1)->maxItems(50)->schema([
-                Select::make('product_variant_id')->label('Variant')->searchable()->live()
-                    ->getSearchResultsUsing(fn (string $search) => ProductVariant::active()
-                        ->whereHas('productColor.product', fn ($query) => $query->active())
-                        ->where(fn ($query) => $query->where('barcode', $search)->orWhere('sku', 'like', $search.'%')
-                            ->orWhereHas('productColor.product', fn ($product) => $product->where('name', 'like', '%'.$search.'%')))
-                        ->with(['productColor.product', 'productColor.color', 'size'])->limit(30)->get()
-                        ->mapWithKeys(fn (ProductVariant $variant) => [$variant->id => $variant->productColor->product->name.' · '.$variant->productColor->color->name.' · '.$variant->size->name.' · '.$variant->barcode]))
-                    ->getOptionLabelUsing(function ($value): ?string {
-                        $variant = ProductVariant::with(['productColor.product', 'productColor.color', 'size'])->find($value);
-
-                        return $variant ? $variant->productColor->product->name.' · '.$variant->productColor->color->name.' · '.$variant->size->name : null;
-                    })
-                    ->disableOptionsWhenSelectedInSiblingRepeaterItems()->required()->exists('product_variants', 'id'),
-                TextInput::make('quantity')->integer()->minValue(1)->maxValue(2147483647)->default(1)->required()->live(onBlur: true),
-                Text::make(function (Get $get): string {
-                    $variant = ProductVariant::with('productColor.product')->find($get('product_variant_id'));
-                    if (! $variant) {
-                        return '';
-                    }
-
-                    $quantity = max(1, min(2147483647, (int) $get('quantity')));
-                    $price = BigDecimal::of($variant->effective_base_price);
-                    $discount = $variant->productColor->product->discounts()->currentlyActive()->orderByDesc('starts_at')->orderByDesc('id')->first();
-
-                    return $price->multipliedBy($quantity)->minus(OrderPricing::discount($price, $quantity, $discount)).' UZS · taxminiy qator summasi';
-                }),
-            ])->columns(2)->columnSpanFull(),
             Text::make(function (Get $get): string {
                 $total = BigDecimal::zero();
                 foreach ($get('items') ?? [] as $line) {

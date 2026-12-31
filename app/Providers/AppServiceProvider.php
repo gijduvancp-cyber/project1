@@ -8,6 +8,7 @@ use App\Models\Color;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\OrderItem;
+use App\Models\PosDevice;
 use App\Models\Product;
 use App\Models\ProductColor;
 use App\Models\ProductDiscount;
@@ -45,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'setting' => Setting::class,
             'variant' => ProductVariant::class,
+            'pos_device' => PosDevice::class,
             'refund' => Refund::class,
             'sales_return' => SalesReturn::class,
             'expense' => Expense::class,

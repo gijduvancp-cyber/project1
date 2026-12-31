@@ -3,15 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Operations\Audit;
-use App\Domain\Operations\Drawer;
 use App\Domain\Operations\Settlements;
 use App\Domain\Operations\Staff;
 use App\Domain\Operations\StockCount;
 use App\Domain\Operations\StoreProfile;
-use App\Domain\Pos\Shifts;
+use App\Domain\Orders\PlaceOrder;
 use App\Enums\SalesReturnStatus;
 use App\Models\AuditLog;
-use App\Models\CashierSession;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\ProductVariant;
@@ -46,7 +44,6 @@ final class OperationsController
             'expenses' => [
                 'categories' => ExpenseCategory::orderBy('name')->limit(1000)->get(),
                 'records' => Expense::with(['expenseCategory', 'user'])->latest('id')->simplePaginate(20),
-                'shifts' => $this->openShifts(),
             ],
             'audit' => ['records' => AuditLog::whereIn('action', [
                 'refund.recorded', 'exchange.quoted', 'exchange.collected', 'expense.recorded', 'expense.category_created',
@@ -125,7 +122,7 @@ final class OperationsController
             }
         }
 
-        return ['record' => $return, 'reference' => $reference, 'shifts' => $this->openShifts(),
+        return ['record' => $return, 'reference' => $reference,
             'credit' => $return ? Settlements::credit($return) : null, 'quoted' => $quoted,
             'recent' => SalesReturn::where('status', SalesReturnStatus::Completed)->with('order')->latest('id')->limit(20)->get()];
     }
@@ -135,8 +132,8 @@ final class OperationsController
         $data = $request->validate([
             'action' => 'required|in:refund,collect', 'return_id' => 'required|integer|min:1',
             'payment' => 'required_if:action,refund|nullable|integer|min:1', 'method' => 'required_if:action,collect|nullable|in:1,2',
-            'request_id' => 'required|uuid', 'amount' => ['required', 'numeric', 'gt:0', 'regex:'.Shifts::MONEY],
-            'reference' => 'nullable|string|ascii|max:191', 'shift' => 'nullable|integer|min:1', 'confirmed' => 'nullable|accepted',
+            'request_id' => 'required|uuid', 'amount' => ['required', 'numeric', 'gt:0', 'regex:'.PlaceOrder::MONEY],
+            'reference' => 'nullable|string|ascii|max:191', 'shift' => 'prohibited', 'confirmed' => 'nullable|accepted',
         ]);
         $service = app(Settlements::class);
         if ($data['action'] === 'refund') {
@@ -161,20 +158,15 @@ final class OperationsController
 
         $data = $request->validate([
             'expense_category_id' => 'required|integer|exists:expense_categories,id',
-            'amount' => ['required', 'numeric', 'gt:0', 'regex:'.Shifts::MONEY], 'description' => 'required|string|max:500',
+            'amount' => ['required', 'numeric', 'gt:0', 'regex:'.PlaceOrder::MONEY], 'description' => 'required|string|max:500',
             'expense_date' => 'required|date_format:Y-m-d|before_or_equal:'.now('Asia/Tashkent')->toDateString(),
-            'shift' => 'nullable|integer|min:1', 'confirmed' => 'accepted',
+            'shift' => 'prohibited', 'confirmed' => 'accepted',
         ]);
         DB::transaction(function () use ($actor, $data): void {
-            $shift = isset($data['shift']) ? Drawer::shift($data['shift']) : null;
-            if ($shift && ($data['expense_date'] !== now('Asia/Tashkent')->toDateString() || Drawer::expected($shift)->isLessThan($data['amount']))) {
-                throw ValidationException::withMessages(['shift' => 'Kassa xarajati bugungi sana va yetarli naqd pulni talab qiladi.']);
-            }
-
             $expense = new Expense($data);
-            $expense->forceFill(['user_id' => $actor->id, 'cashier_session_id' => $shift?->id, 'amount' => $data['amount']])->save();
+            $expense->forceFill(['user_id' => $actor->id, 'cashier_session_id' => null, 'amount' => $data['amount']])->save();
             Audit::record($actor, 'expense.recorded', $expense, after: [
-                'category' => $expense->expense_category_id, 'amount' => $expense->amount, 'shift' => $shift?->id,
+                'category' => $expense->expense_category_id, 'amount' => $expense->amount,
             ]);
         }, 3);
     }
@@ -182,10 +174,5 @@ final class OperationsController
     private function history(array $actions): Collection
     {
         return AuditLog::whereIn('action', $actions)->with('actor')->latest('id')->limit(20)->get();
-    }
-
-    private function openShifts(): \Illuminate\Database\Eloquent\Collection
-    {
-        return CashierSession::open()->with(['cashRegister', 'cashier'])->orderByDesc('id')->limit(100)->get();
     }
 }

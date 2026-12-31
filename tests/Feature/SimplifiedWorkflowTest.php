@@ -7,7 +7,6 @@ use App\Domain\Orders\PlaceOrder;
 use App\Domain\Pos\Offline\Allocations;
 use App\Domain\Storefront\PublicCatalog;
 use App\Models\Cart;
-use App\Models\CashierSession;
 use App\Models\Category;
 use App\Models\Color;
 use App\Models\Order;
@@ -124,12 +123,11 @@ class SimplifiedWorkflowTest extends TestCase
         $variants = $receipt->items()->firstOrFail()->productVariant->productColor->variants()->get();
         $cashier = User::factory()->create(['password' => 'Example-Strong-Password-42!']);
         $cashier->assignRole('cashier');
-        $shift = CashierSession::factory()->create(['cashier_id' => $cashier->id]);
         $ordersBefore = Order::count();
 
         try {
             app(PlaceOrder::class)->sell($cashier, [
-                'method' => 1, 'request_id' => (string) Str::uuid(), 'shift_id' => $shift->id,
+                'method' => 1, 'request_id' => (string) Str::uuid(),
                 'items' => [
                     ['product_variant_id' => $variants[0]->id, 'quantity' => 1],
                     ['product_variant_id' => $variants[1]->id, 'quantity' => 1],

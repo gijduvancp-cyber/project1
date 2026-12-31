@@ -4,7 +4,6 @@ namespace App\Domain\Orders;
 
 use App\Domain\Payments\PaymentOrder;
 use App\Domain\Pos\PosAccess;
-use App\Domain\Pos\Shifts;
 use App\Enums\OrderPaymentCondition;
 use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
@@ -31,6 +30,8 @@ use Illuminate\Validation\ValidationException;
 
 final class PlaceOrder
 {
+    public const MONEY = '/\A\d{1,16}(?:\.\d{1,2})?\z/';
+
     public function __construct(private ReservationExpiry $expiry) {}
 
     public function sell(User $actor, array $input): Order
@@ -39,9 +40,9 @@ final class PlaceOrder
         $data = Validator::make($input, [
             'method' => 'required|integer|in:1,2',
             'request_id' => 'required|uuid',
-            'shift_id' => 'required|integer|min:1',
-            'expected_total' => ['required_if:method,2', 'nullable', 'regex:'.Shifts::MONEY],
-            'tender' => ['nullable', 'regex:'.Shifts::MONEY],
+            'shift_id' => 'prohibited',
+            'expected_total' => ['required_if:method,2', 'nullable', 'regex:'.self::MONEY],
+            'tender' => ['nullable', 'regex:'.self::MONEY],
             'card_collected' => 'required_if:method,2|accepted_if:method,2',
         ])->validate();
         $lines = $this->validateLines($input['items'] ?? []);
@@ -49,14 +50,14 @@ final class PlaceOrder
 
         try {
             return DB::transaction(function () use ($actor, $lines, $method, $data): Order {
-                // Serialize submissions by cashier, including replays after a shift closes.
+                // Serialize submissions by cashier, including retries after an uncertain response.
                 User::lockForUpdate()->findOrFail($actor->id);
                 $existing = Order::byUuid($data['request_id'])->lockForUpdate()->first();
                 if ($existing) {
                     $stored = $existing->items()->pluck('quantity', 'product_variant_id')->map(fn ($value) => (int) $value)->sortKeys()->all();
                     $requested = collect($lines)->mapWithKeys(fn ($line) => [(int) $line['product_variant_id'] => (int) $line['quantity']])->sortKeys()->all();
                     if ($existing->source !== OrderSource::Pos || $existing->created_by !== $actor->id
-                        || $existing->cashier_session_id !== (int) $data['shift_id'] || $stored !== $requested
+                        || $stored !== $requested
                         || ($existing->payments()->exists() && ! $existing->payments()->where('method', $method)->exists())
                         || (isset($data['expected_total']) && ! BigDecimal::of($existing->total)->isEqualTo($data['expected_total']))) {
                         throw ValidationException::withMessages(['request_id' => 'Bu so‘rov raqami boshqa savdoga tegishli.']);
@@ -65,13 +66,7 @@ final class PlaceOrder
                     return $existing;
                 }
 
-                $shift = $actor->cashierSessions()->open()->lockForUpdate()->find($data['shift_id']);
-                if (! $shift || ! $shift->cashRegister()->where('is_active', true)->exists()
-                    || ! $shift->posDevice()->where('is_active', true)->exists()) {
-                    throw ValidationException::withMessages(['shift_id' => 'Faol kassada o‘z smenangizni oching.']);
-                }
-
-                return $this->place($lines, $actor, $method, shift: $shift, paymentInput: $data);
+                return $this->place($lines, $actor, $method, paymentInput: $data);
             }, 3);
         } catch (UniqueConstraintViolationException $exception) {
             if (! str_contains($exception->getMessage(), 'uq_order_uuid')) {
@@ -176,6 +171,9 @@ final class PlaceOrder
             throw ValidationException::withMessages(['items' => 'Buyurtma summasi ruxsat etilgan chegaradan oshdi.']);
         }
         $total = $subtotal->minus($discountTotal);
+        if ($sale && $total->isZero()) {
+            throw ValidationException::withMessages(['items' => 'Nol summali savdoni kassa orqali yozib bo‘lmaydi.']);
+        }
         if ($provider !== 'cod' && $total->isZero()) {
             throw ValidationException::withMessages(['payment_method' => 'Nol summali buyurtma uchun yetkazilganda naqd usulini tanlang.']);
         }
@@ -239,7 +237,7 @@ final class PlaceOrder
             $payment->forceFill([
                 'order_id' => $order->id,
                 'method' => $method,
-                'cashier_session_id' => $shift->id,
+                'cashier_session_id' => $shift?->id,
                 'amount' => (string) $total,
                 'status' => PaymentStatus::Succeeded,
                 'paid_at' => $now,

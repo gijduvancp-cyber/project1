@@ -32,7 +32,6 @@
 </select></label>
 <label>Qaytarim summasi (UZS)<input name="amount" inputmode="decimal" required></label>
 <label>Tashqi terminal yoki provayder raqami<input name="reference" maxlength="191"></label>
-@include('operations.shift-options')
 <label class="adet-check"><input type="checkbox" name="confirmed" value="1"> Naqd yoki terminal qaytarimi yakunlandi</label>
 <button type="submit" @disabled($payments->isEmpty())>Qaytarimni yozish</button></form>
 @elseif($difference?->isPositive())
@@ -44,7 +43,6 @@
 <label>Usul<select name="method"><option value="1">Naqd</option><option value="2">Terminal</option></select></label>
 <label>Amalda olingan summa (UZS)<input name="amount" inputmode="decimal" value="{{ $difference }}" required></label>
 <label>Terminal raqami<input name="reference" maxlength="191"></label>
-@include('operations.shift-options')
 <label class="adet-check"><input type="checkbox" name="confirmed" value="1" required> To‘lov olindi</label>
 <button type="submit">Qo‘shimcha to‘lovni yozish</button></form>
 @else

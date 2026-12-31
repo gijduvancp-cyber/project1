@@ -8,7 +8,6 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\StockReservationStatus;
 use App\Filament\Resources\Sales\CreateSale;
-use App\Models\CashierSession;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\Payment;
@@ -127,9 +126,6 @@ class SalesAndOrdersTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'Demo-Sales-Test-42!']);
         $user->assignRole($role);
-        if ($role === 'super_admin') {
-            CashierSession::factory()->create(['cashier_id' => $user->id]);
-        }
 
         return $user;
     }
@@ -146,7 +142,6 @@ class SalesAndOrdersTest extends TestCase
     private function sale(User $actor, ProductVariant $variant, int $quantity): array
     {
         return ['method' => 1, 'request_id' => (string) Str::uuid(),
-            'shift_id' => $actor->cashierSessions()->open()->value('id'),
             'items' => [['product_variant_id' => $variant->id, 'quantity' => $quantity]]];
     }
 }

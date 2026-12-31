@@ -1,5 +1,7 @@
 # Phase D4 · ADETTO offline POS
 
+> Tarixiy D4 tavsifi. Yangi oflayn savdo yopilgan. Eski navbatni solishtirish va ajratmalarni bo‘shatish: [single-online-cashier.md](single-online-cashier.md).
+
 D4 uses the existing SQL-first database and roles. It adds no tables, columns, dependencies or permission grants. The SQL installer remains mysqli-only.
 
 ## Prepare a register
