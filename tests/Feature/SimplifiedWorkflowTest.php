@@ -12,6 +12,7 @@ use App\Models\Color;
 use App\Models\Order;
 use App\Models\PosDevice;
 use App\Models\Product;
+use App\Models\ProductDiscount;
 use App\Models\Size;
 use App\Models\StockReceipt;
 use App\Models\User;
@@ -101,6 +102,25 @@ class SimplifiedWorkflowTest extends TestCase
         self::assertFalse(PublicCatalog::cards(['q' => '%'])->whereKey($product->id)->exists());
         self::assertFalse(PublicCatalog::cards(['q' => '_'])->whereKey($product->id)->exists());
         self::assertTrue(PublicCatalog::cards(['q' => 'Rang'])->whereKey($product->id)->exists());
+    }
+
+    public function test_catalog_price_projection_uses_current_discount_only(): void
+    {
+        $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $this->input());
+        $product = $receipt->items()->firstOrFail()->productVariant->productColor->product;
+        ProductDiscount::create([
+            'product_id' => $product->id, 'type' => 2, 'value' => '20000.00',
+            'starts_at' => now('UTC')->subDays(3), 'ends_at' => now('UTC')->subDay(), 'is_active' => true,
+        ]);
+        ProductDiscount::create([
+            'product_id' => $product->id, 'type' => 2, 'value' => '10000.00',
+            'starts_at' => now('UTC')->subHour(), 'ends_at' => null, 'is_active' => true,
+        ]);
+
+        $card = PublicCatalog::cards()->whereKey($product->id)->firstOrFail();
+        self::assertSame('120000.00', $card->store_original);
+        self::assertSame('110000.00', $card->store_price);
+        self::assertTrue(PublicCatalog::cards(['sale' => true])->whereKey($product->id)->exists());
     }
 
     public function test_checkout_cannot_reserve_two_sizes_from_one_unit(): void

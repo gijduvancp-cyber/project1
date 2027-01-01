@@ -27,10 +27,13 @@ final class PublicCatalog
 
     public static function cards(array $filters = []): Builder
     {
-        $discount = ProductDiscount::currentlyActive()->whereColumn('product_id', 'products.id')
-            ->orderByDesc('starts_at')->orderByDesc('id')->limit(1)->select('id');
+        // Materialize active discounts once instead of finding the same discount for
+        // every variant inside each of the two correlated price expressions.
+        $discounts = ProductDiscount::currentlyActive()->select(['product_id', 'type', 'value'])
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY starts_at DESC, id DESC) AS discount_rank');
         $variants = ProductVariant::query()->join('product_colors', 'product_colors.id', '=', 'product_variants.product_color_id')
-            ->leftJoin('product_discounts as current_discount', fn ($join) => $join->where('current_discount.id', '=', $discount))
+            ->leftJoinSub($discounts, 'current_discount', fn ($join) => $join
+                ->on('current_discount.product_id', '=', 'product_colors.product_id')->where('current_discount.discount_rank', 1))
             ->whereColumn('product_colors.product_id', 'products.id')->where('product_variants.is_active', true)->inStock()
             ->when($filters['color'] ?? null, fn ($query, $id) => $query->where('product_colors.color_id', $id))
             ->when($filters['size'] ?? null, fn ($query, $id) => $query->where('product_variants.size_id', $id));

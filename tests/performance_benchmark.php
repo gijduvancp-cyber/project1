@@ -103,8 +103,12 @@ for ($i = 0; $i < 3000; $i++) {
         'amount' => '100000.00', 'status' => PaymentStatus::Succeeded->value, 'paid_at' => $orderRows[$i]['sold_at'],
     ];
 }
-foreach (array_chunk($itemRows, 150) as $chunk) DB::table('order_items')->insert($chunk);
-foreach (array_chunk($paymentRows, 150) as $chunk) DB::table('payments')->insert($chunk);
+foreach (array_chunk($itemRows, 150) as $chunk) {
+    DB::table('order_items')->insert($chunk);
+}
+foreach (array_chunk($paymentRows, 150) as $chunk) {
+    DB::table('payments')->insert($chunk);
+}
 
 $manager = User::factory()->create(['password' => 'Bench-Only-Password-42!']);
 $manager->assignRole('super_admin');
@@ -121,7 +125,9 @@ DB::listen(function ($query) use (&$current): void {
 function sample(HttpKernel $kernel, string $path, ?User $user = null): array
 {
     global $current;
-    if ($user) Auth::guard('web')->setUser($user);
+    if ($user) {
+        Auth::guard('web')->setUser($user);
+    }
     $request = Request::create($path, 'GET');
     $current = ['queries' => 0, 'db_ms' => 0.0, 'slow' => []];
     $start = hrtime(true);
@@ -145,7 +151,9 @@ $paths = [
 $results = [];
 foreach ($paths as $name => $path) {
     $samples = [];
-    for ($i = 0; $i < 6; $i++) $samples[] = sample($kernel, $path, str_starts_with($name, 'admin_') || in_array($name, ['cashier_form', 'dashboard'], true) ? $manager : null);
+    for ($i = 0; $i < 6; $i++) {
+        $samples[] = sample($kernel, $path, str_starts_with($name, 'admin_') || in_array($name, ['cashier_form', 'dashboard'], true) ? $manager : null);
+    }
     $times = array_column($samples, 'ms');
     sort($times);
     $results[$name] = [
@@ -184,7 +192,9 @@ $workers = [];
 for ($i = 0; $i < 4; $i++) {
     $process = proc_open([PHP_BINARY, __FILE__, '--worker', '/catalog?q=Benchmark', '12'],
         [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__));
-    if (! is_resource($process)) throw new RuntimeException('Could not start benchmark worker.');
+    if (! is_resource($process)) {
+        throw new RuntimeException('Could not start benchmark worker.');
+    }
     fclose($pipes[0]);
     $workers[] = [$process, $pipes];
 }
@@ -194,7 +204,9 @@ foreach ($workers as [$process, $pipes]) {
     $errors = stream_get_contents($pipes[2]);
     fclose($pipes[1]);
     fclose($pipes[2]);
-    if (proc_close($process) !== 0) throw new RuntimeException('Benchmark worker failed: '.$errors);
+    if (proc_close($process) !== 0) {
+        throw new RuntimeException('Benchmark worker failed: '.$errors);
+    }
     array_push($parallel, ...json_decode($data, true, flags: JSON_THROW_ON_ERROR));
 }
 $parallelTimes = array_column($parallel, 'ms');

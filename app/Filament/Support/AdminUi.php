@@ -40,6 +40,10 @@ final class AdminUi
 
     public static function dates(string $column): Filter
     {
+        if (! in_array($column, ['orders.sold_at', 'orders.created_at'], true)) {
+            throw new \InvalidArgumentException('Unsupported date filter column.');
+        }
+
         return Filter::make('dates')->label('Sana')
             ->schema([
                 DatePicker::make('from')->label('Dan'),
