@@ -93,6 +93,16 @@ class SimplifiedWorkflowTest extends TestCase
         self::assertFalse(PublicCatalog::products()->whereKey($product->id)->exists());
     }
 
+    public function test_catalog_search_treats_sql_wildcards_as_literal_text(): void
+    {
+        $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $this->input());
+        $product = $receipt->items()->firstOrFail()->productVariant->productColor->product;
+
+        self::assertFalse(PublicCatalog::cards(['q' => '%'])->whereKey($product->id)->exists());
+        self::assertFalse(PublicCatalog::cards(['q' => '_'])->whereKey($product->id)->exists());
+        self::assertTrue(PublicCatalog::cards(['q' => 'Rang'])->whereKey($product->id)->exists());
+    }
+
     public function test_checkout_cannot_reserve_two_sizes_from_one_unit(): void
     {
         $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $this->input(1));

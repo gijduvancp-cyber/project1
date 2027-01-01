@@ -69,8 +69,8 @@ class SaleResource extends Resource
                     Select::make('product_variant_id')->label('Mahsulot · rang · razmer')->searchable()->live()
                         ->getSearchResultsUsing(fn (string $search) => ProductVariant::active()
                             ->whereHas('productColor.product', fn ($query) => $query->active())
-                            ->where(fn ($query) => $query->where('barcode', $search)->orWhere('sku', 'like', $search.'%')
-                                ->orWhereHas('productColor.product', fn ($product) => $product->where('name', 'like', '%'.$search.'%')))
+                            ->where(fn ($query) => $query->where('barcode', $search)->orWhere('sku', 'like', \App\Support\SqlLike::prefix($search))
+                                ->orWhereHas('productColor.product', fn ($product) => $product->where('name', 'like', \App\Support\SqlLike::contains($search))))
                             ->with(['productColor.product', 'productColor.color', 'size'])->limit(30)->get()
                             ->mapWithKeys(fn (ProductVariant $variant) => [$variant->id => $variant->productColor->product->name.' · '.$variant->productColor->color->name.' · '.$variant->size->name.' · '.$variant->barcode]))
                         ->getOptionLabelUsing(function ($value): ?string {

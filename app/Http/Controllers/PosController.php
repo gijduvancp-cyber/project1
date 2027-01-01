@@ -8,6 +8,7 @@ use App\Enums\OrderSource;
 use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\User;
+use App\Support\SqlLike;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -68,8 +69,8 @@ final class PosController
     private static function search(Builder $query, string $term): Builder
     {
         return $term === '' ? $query : $query->where(fn ($query) => $query
-            ->where('barcode', $term)->orWhere('sku', 'like', $term.'%')
-            ->orWhereHas('productColor.product', fn ($product) => $product->where('name', 'like', '%'.$term.'%')->orWhere('article', 'like', $term.'%')));
+            ->where('barcode', $term)->orWhere('sku', 'like', SqlLike::prefix($term))
+            ->orWhereHas('productColor.product', fn ($product) => $product->where('name', 'like', SqlLike::contains($term))->orWhere('article', 'like', SqlLike::prefix($term))));
     }
 
     private function summary(ProductVariant $variant): array

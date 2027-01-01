@@ -75,6 +75,8 @@ jobs:
         run: vendor/bin/phpunit
       - name: Measure disposable catalog and checkout workload
         run: php tests/performance_benchmark.php
+      - name: Verify parallel last-unit checkout and cashier posting
+        run: php tests/concurrent_last_unit.php
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

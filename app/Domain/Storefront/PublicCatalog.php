@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductDiscount;
 use App\Models\ProductVariant;
 use App\Support\Presentation;
+use App\Support\SqlLike;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -58,7 +59,7 @@ final class PublicCatalog
             $query->when($filters[$filter] ?? null, fn ($builder, $id) => $builder->where($filter.'_id', $id));
         }
         if (filled($search = $filters['q'] ?? null)) {
-            $pattern = '%'.$search.'%';
+            $pattern = SqlLike::contains($search);
             $query->where(fn ($builder) => $builder->where('name', 'like', $pattern)
                 ->when(mb_check_encoding($search, 'ASCII'), fn ($query) => $query->orWhere('article', 'like', $pattern))
                 ->orWhereHas('category', fn ($category) => $category->where('name', 'like', $pattern))

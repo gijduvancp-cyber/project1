@@ -114,6 +114,7 @@ DB::listen(function ($query) use (&$current): void {
     if ($current !== null) {
         $current['queries']++;
         $current['db_ms'] += $query->time;
+        $current['slow'][] = ['ms' => round($query->time, 2), 'sql' => substr($query->sql, 0, 160)];
     }
 });
 
@@ -122,11 +123,13 @@ function sample(HttpKernel $kernel, string $path, ?User $user = null): array
     global $current;
     if ($user) Auth::guard('web')->setUser($user);
     $request = Request::create($path, 'GET');
-    $current = ['queries' => 0, 'db_ms' => 0.0];
+    $current = ['queries' => 0, 'db_ms' => 0.0, 'slow' => []];
     $start = hrtime(true);
     $response = $kernel->handle($request);
     $kernel->terminate($request, $response);
     $elapsed = (hrtime(true) - $start) / 1e6;
+    usort($current['slow'], fn ($a, $b) => $b['ms'] <=> $a['ms']);
+    $current['slow'] = array_slice($current['slow'], 0, 3);
     $result = $current + ['status' => $response->getStatusCode(), 'ms' => round($elapsed, 2)];
     $current = null;
 
@@ -136,7 +139,8 @@ function sample(HttpKernel $kernel, string $path, ?User $user = null): array
 $paths = [
     'home' => '/', 'catalog' => '/catalog', 'search' => '/catalog?q=Benchmark',
     'product' => '/products/'.$slugs[0], 'cart' => '/cart',
-    'admin_products' => '/admin/products', 'cashier_form' => '/admin/sales/create', 'dashboard' => '/admin',
+    'admin_products' => '/admin/catalog/products', 'cashier_form' => '/admin/sales/create',
+    'dashboard' => '/admin', 'reports' => '/admin/management-reports',
 ];
 $results = [];
 foreach ($paths as $name => $path) {
@@ -147,6 +151,7 @@ foreach ($paths as $name => $path) {
     $results[$name] = [
         'status' => $samples[0]['status'], 'p50_ms' => $times[2], 'p95_ms' => $times[5],
         'queries' => $samples[5]['queries'], 'db_ms' => round($samples[5]['db_ms'], 2),
+        'slow' => $samples[5]['slow'],
     ];
 }
 
@@ -196,7 +201,7 @@ $parallelTimes = array_column($parallel, 'ms');
 sort($parallelTimes);
 $results['parallel_catalog_search'] = [
     'workers' => 4, 'requests' => count($parallel), 'p50_ms' => $parallelTimes[23],
-    'p95_ms' => $parallelTimes[(int) ceil(count($parallel) * .95) - 1],
+    'p95_ms' => $parallelTimes[(int) ceil(count($parallel) * 0.95) - 1],
     'errors' => count(array_filter($parallel, fn ($sample) => $sample['status'] !== 200)),
     'db_queries' => array_sum(array_column($parallel, 'queries')),
     'db_ms_total' => round(array_sum(array_column($parallel, 'db_ms')), 2),

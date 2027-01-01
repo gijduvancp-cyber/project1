@@ -48,7 +48,7 @@ class SalesReturnResource extends Resource
             Hidden::make('uuid')->default(fn () => (string) Str::uuid()),
             Select::make('order_id')->label('Dastlabki buyurtma')->required()->searchable()->live()
                 ->getSearchResultsUsing(fn (string $search) => PostSalesReturn::eligibleOrders()
-                    ->where('order_number', 'like', $search.'%')->limit(30)->pluck('order_number', 'id'))
+                    ->where('order_number', 'like', \App\Support\SqlLike::prefix($search))->limit(30)->pluck('order_number', 'id'))
                 ->getOptionLabelUsing(fn ($value) => Order::whereKey($value)->value('order_number'))
                 ->afterStateUpdated(fn (Set $set) => $set('items', [])),
             Select::make('type')->options([1 => 'Qaytarish', 2 => 'Almashtirish'])->default(1)->required()->live(),
@@ -68,7 +68,7 @@ class SalesReturnResource extends Resource
                 ->visible(fn (Get $get) => (int) $get('type') === 2)->required()
                 ->helperText('Har qaytarilgan dona o‘rniga bitta mahsulot beriladi. Narx farqi moliya bo‘limida alohida yoziladi.')
                 ->getSearchResultsUsing(fn (string $search) => ProductVariant::active()->inStock()
-                    ->where(fn ($query) => $query->where('sku', 'like', $search.'%')->orWhere('barcode', $search))
+                    ->where(fn ($query) => $query->where('sku', 'like', \App\Support\SqlLike::prefix($search))->orWhere('barcode', $search))
                     ->limit(30)->pluck('sku', 'id'))
                 ->getOptionLabelUsing(fn ($value) => ProductVariant::whereKey($value)->value('sku')),
         ]);
