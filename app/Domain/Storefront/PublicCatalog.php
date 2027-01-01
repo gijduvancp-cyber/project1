@@ -11,7 +11,6 @@ use App\Support\Presentation;
 use App\Support\SqlLike;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 final class PublicCatalog
 {
@@ -56,10 +55,8 @@ final class PublicCatalog
             ->selectRaw("ROW_NUMBER() OVER (PARTITION BY product_colors.product_id ORDER BY $price, product_variants.id) AS price_rank");
         $query = self::products()->joinSub($ranked, 'store_variant', fn ($join) => $join
             ->on('store_variant.product_id', '=', 'products.id')->where('store_variant.price_rank', 1))
-            ->select('products.*')->addSelect([
-                'store_price' => DB::raw('store_variant.sale_price'),
-                'store_original' => DB::raw('store_variant.original_price'),
-            ])->with(['productColors' => fn ($query) => $query->whereHas('variants', fn ($variants) => $variants->active())
+            ->select('products.*')->selectRaw('store_variant.sale_price AS store_price, store_variant.original_price AS store_original')
+            ->with(['productColors' => fn ($query) => $query->whereHas('variants', fn ($variants) => $variants->active())
             ->with(['color', 'images' => fn ($images) => $images->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id')->limit(1)])]);
         foreach (['category', 'brand'] as $filter) {
             $query->when($filters[$filter] ?? null, fn ($builder, $id) => $builder->where($filter.'_id', $id));
