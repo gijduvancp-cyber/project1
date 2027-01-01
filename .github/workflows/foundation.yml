@@ -73,6 +73,8 @@ jobs:
           npm run build
       - name: Test Eloquent model foundation
         run: vendor/bin/phpunit
+      - name: Measure disposable catalog and checkout workload
+        run: php tests/performance_benchmark.php
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

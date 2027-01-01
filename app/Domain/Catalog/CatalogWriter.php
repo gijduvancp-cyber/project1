@@ -12,6 +12,7 @@ use App\Models\ProductDiscount;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\Setting;
+use App\Support\CatalogImagePath;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -46,6 +47,9 @@ final class CatalogWriter
                 }
 
                 if ($record instanceof ProductImage) {
+                    if (! CatalogImagePath::valid((string) $record->path)) {
+                        throw ValidationException::withMessages(['path' => 'Rasm manzili noto‘g‘ri.']);
+                    }
                     $color = ProductColor::query()->lockForUpdate()->findOrFail($record->product_color_id);
                     if ($record->exists) {
                         $record = $color->images()->lockForUpdate()->findOrFail($record->getKey())->fill($data);

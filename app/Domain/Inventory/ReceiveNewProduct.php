@@ -8,6 +8,7 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\StockReceipt;
 use App\Models\User;
+use App\Support\CatalogImagePath;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -49,7 +50,7 @@ final class ReceiveNewProduct
             }
             foreach ($color['images'] ?? [] as $path) {
                 $disk = Storage::disk(config('catalog.image_disk'));
-                if (! str_starts_with($path, 'catalog/colors/') || ! $disk->exists($path)
+                if (! CatalogImagePath::valid($path) || ! $disk->exists($path)
                     || $disk->size($path) > 5 * 1024 * 1024
                     || ! in_array($disk->mimeType($path), ['image/jpeg', 'image/png', 'image/webp'], true)) {
                     throw ValidationException::withMessages(["colors.{$key}.images" => 'Rasm yuklanmagan yoki formati mos emas.']);
