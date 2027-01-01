@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SqlLike;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -78,7 +79,7 @@ class Product extends Model
 
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        $term = '%'.addcslashes($term, '%_\\').'%';
+        $term = SqlLike::contains($term);
 
         return $query->where(fn (Builder $q) => $q->where('name', 'like', $term)->orWhere('article', 'like', $term)->orWhere('slug', 'like', $term));
     }

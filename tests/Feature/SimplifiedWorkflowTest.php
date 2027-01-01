@@ -12,6 +12,7 @@ use App\Models\Color;
 use App\Models\Order;
 use App\Models\PosDevice;
 use App\Models\Product;
+use App\Models\ProductDiscount;
 use App\Models\Size;
 use App\Models\StockReceipt;
 use App\Models\User;
@@ -91,6 +92,51 @@ class SimplifiedWorkflowTest extends TestCase
         }
         $inventory->forceFill(['reserved_quantity' => 0, 'offline_allocated_quantity' => 2])->save();
         self::assertFalse(PublicCatalog::products()->whereKey($product->id)->exists());
+    }
+
+    public function test_catalog_search_treats_sql_wildcards_as_literal_text(): void
+    {
+        $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $this->input());
+        $product = $receipt->items()->firstOrFail()->productVariant->productColor->product;
+
+        self::assertFalse(PublicCatalog::cards(['q' => '%'])->whereKey($product->id)->exists());
+        self::assertFalse(PublicCatalog::cards(['q' => '_'])->whereKey($product->id)->exists());
+        self::assertTrue(PublicCatalog::cards(['q' => 'Rang'])->whereKey($product->id)->exists());
+    }
+
+    public function test_catalog_price_projection_uses_current_discount_only(): void
+    {
+        $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $this->input());
+        $product = $receipt->items()->firstOrFail()->productVariant->productColor->product;
+        ProductDiscount::create([
+            'product_id' => $product->id, 'type' => 2, 'value' => '20000.00',
+            'starts_at' => now('UTC')->subDays(3), 'ends_at' => now('UTC')->subDay(), 'is_active' => true,
+        ]);
+        ProductDiscount::create([
+            'product_id' => $product->id, 'type' => 2, 'value' => '10000.00',
+            'starts_at' => now('UTC')->subHour(), 'ends_at' => null, 'is_active' => true,
+        ]);
+
+        $card = PublicCatalog::cards()->whereKey($product->id)->firstOrFail();
+        self::assertSame('120000.00', $card->store_original);
+        self::assertSame('110000.00', $card->store_price);
+        self::assertTrue(PublicCatalog::cards(['sale' => true])->whereKey($product->id)->exists());
+    }
+
+    public function test_catalog_cheapest_price_respects_color_and_price_filters(): void
+    {
+        $data = $this->input();
+        $firstColorId = $data['colors'][0]['color_id'];
+        $data['colors'][] = [
+            'color_id' => Color::factory()->create()->id, 'quantity' => 2, 'price' => '90000.00',
+        ];
+        $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $data);
+        $product = $receipt->items()->firstOrFail()->productVariant->productColor->product;
+
+        self::assertSame('90000.00', PublicCatalog::cards()->whereKey($product->id)->firstOrFail()->store_price);
+        self::assertSame('120000.00', PublicCatalog::cards(['color' => $firstColorId])->whereKey($product->id)->firstOrFail()->store_price);
+        self::assertSame('120000.00', PublicCatalog::cards(['min' => '110000.00'])->whereKey($product->id)->firstOrFail()->store_price);
+        self::assertFalse(PublicCatalog::cards(['max' => '80000.00'])->whereKey($product->id)->exists());
     }
 
     public function test_checkout_cannot_reserve_two_sizes_from_one_unit(): void

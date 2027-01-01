@@ -63,6 +63,8 @@ jobs:
         run: |
           cp .env.example .env
           composer install --no-interaction --prefer-dist
+      - name: Audit locked PHP dependencies
+        run: composer audit --locked
       - name: Check Laravel application boot
         run: |
           php artisan key:generate --force
@@ -73,6 +75,10 @@ jobs:
           npm run build
       - name: Test Eloquent model foundation
         run: vendor/bin/phpunit
+      - name: Measure disposable catalog and checkout workload
+        run: php tests/performance_benchmark.php
+      - name: Verify parallel last-unit checkout and cashier posting
+        run: php tests/concurrent_last_unit.php
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

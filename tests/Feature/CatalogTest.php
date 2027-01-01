@@ -170,6 +170,19 @@ class CatalogTest extends TestCase
         self::assertSame(3, $product->discounts()->count());
     }
 
+    public function test_image_paths_cannot_escape_the_catalog_directory(): void
+    {
+        $color = ProductColor::factory()->create();
+        $writer = app(CatalogWriter::class);
+        foreach (['catalog/colors/../../private/secret.png', 'catalog/colors/other/secret.png', 'catalog/colors/file.svg'] as $path) {
+            $this->rejects('path', fn () => $writer->save(new ProductImage, [
+                'product_color_id' => $color->id, 'path' => $path,
+            ]));
+        }
+
+        self::assertSame(0, $color->images()->count());
+    }
+
     public function test_images_store_paths_and_primary_selection_is_unique(): void
     {
         Storage::fake(config('catalog.image_disk'));
