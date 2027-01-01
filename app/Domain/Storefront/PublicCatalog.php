@@ -11,6 +11,7 @@ use App\Support\Presentation;
 use App\Support\SqlLike;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 final class PublicCatalog
 {
@@ -27,14 +28,15 @@ final class PublicCatalog
 
     public static function cards(array $filters = []): Builder
     {
-        // Materialize active discounts once instead of finding the same discount for
-        // every variant inside each of the two correlated price expressions.
+        // Price active, available variants once, then select the cheapest matching
+        // variant per product. This avoids two price subqueries per catalog row.
         $discounts = ProductDiscount::currentlyActive()->select(['product_id', 'type', 'value'])
             ->selectRaw('ROW_NUMBER() OVER (PARTITION BY product_id ORDER BY starts_at DESC, id DESC) AS discount_rank');
         $variants = ProductVariant::query()->join('product_colors', 'product_colors.id', '=', 'product_variants.product_color_id')
+            ->join('products', 'products.id', '=', 'product_colors.product_id')
             ->leftJoinSub($discounts, 'current_discount', fn ($join) => $join
                 ->on('current_discount.product_id', '=', 'product_colors.product_id')->where('current_discount.discount_rank', 1))
-            ->whereColumn('product_colors.product_id', 'products.id')->where('product_variants.is_active', true)->inStock()
+            ->where('product_variants.is_active', true)->inStock()
             ->when($filters['color'] ?? null, fn ($query, $id) => $query->where('product_colors.color_id', $id))
             ->when($filters['size'] ?? null, fn ($query, $id) => $query->where('product_variants.size_id', $id));
         $base = 'COALESCE(product_variants.price_override, products.base_price)';
@@ -49,15 +51,16 @@ final class PublicCatalog
             $variants->whereRaw("($price) < ($base)");
         }
 
-        $cheapest = (clone $variants)->orderByRaw($price)->orderBy('product_variants.id')->limit(1);
-        $query = self::products()->addSelect([
-            'store_price' => (clone $cheapest)->selectRaw($price),
-            'store_original' => (clone $cheapest)->selectRaw($base),
-        ])->with(['productColors' => fn ($query) => $query->whereHas('variants', fn ($variants) => $variants->active())
+        $ranked = $variants->select('product_colors.product_id')
+            ->selectRaw("$price AS sale_price, $base AS original_price")
+            ->selectRaw("ROW_NUMBER() OVER (PARTITION BY product_colors.product_id ORDER BY $price, product_variants.id) AS price_rank");
+        $query = self::products()->joinSub($ranked, 'store_variant', fn ($join) => $join
+            ->on('store_variant.product_id', '=', 'products.id')->where('store_variant.price_rank', 1))
+            ->select('products.*')->addSelect([
+                'store_price' => DB::raw('store_variant.sale_price'),
+                'store_original' => DB::raw('store_variant.original_price'),
+            ])->with(['productColors' => fn ($query) => $query->whereHas('variants', fn ($variants) => $variants->active())
             ->with(['color', 'images' => fn ($images) => $images->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id')->limit(1)])]);
-        if (array_intersect_key(array_filter($filters, fn ($value) => $value !== false && $value !== null), array_flip(['color', 'size', 'min', 'max', 'stock', 'sale']))) {
-            $query->whereExists((clone $variants)->selectRaw('1'));
-        }
         foreach (['category', 'brand'] as $filter) {
             $query->when($filters[$filter] ?? null, fn ($builder, $id) => $builder->where($filter.'_id', $id));
         }

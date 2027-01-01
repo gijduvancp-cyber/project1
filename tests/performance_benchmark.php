@@ -14,7 +14,9 @@ use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Filament\Widgets\StoreOverview;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
@@ -144,6 +146,7 @@ function sample(HttpKernel $kernel, string $path, ?User $user = null): array
 
 $paths = [
     'home' => '/', 'catalog' => '/catalog', 'search' => '/catalog?q=Benchmark',
+    'category_filter' => '/catalog?category='.$category, 'price_sort' => '/catalog?sort=low',
     'product' => '/products/'.$slugs[0], 'cart' => '/cart',
     'admin_products' => '/admin/catalog/products', 'cashier_form' => '/admin/sales/create',
     'dashboard' => '/admin', 'reports' => '/admin/management-reports',
@@ -162,6 +165,28 @@ foreach ($paths as $name => $path) {
         'slow' => $samples[5]['slow'],
     ];
 }
+
+// Filament loads dashboard widgets separately; the GET /admin shell alone is not
+// a valid measurement of its reporting queries.
+Filament::setCurrentPanel(Filament::getPanel('admin'));
+Auth::guard('web')->setUser($manager);
+$widget = app(StoreOverview::class);
+$viewData = new ReflectionMethod(StoreOverview::class, 'getViewData');
+$widgetSamples = [];
+for ($i = 0; $i < 6; $i++) {
+    $current = ['queries' => 0, 'db_ms' => 0.0, 'slow' => []];
+    $start = hrtime(true);
+    $viewData->invoke($widget);
+    $ms = round((hrtime(true) - $start) / 1e6, 2);
+    $widgetSamples[] = ['ms' => $ms, 'queries' => $current['queries'], 'db_ms' => $current['db_ms']];
+    $current = null;
+}
+$times = array_column($widgetSamples, 'ms');
+sort($times);
+$results['dashboard_widget'] = [
+    'p50_ms' => $times[2], 'p95_ms' => $times[5],
+    'queries' => $widgetSamples[5]['queries'], 'db_ms' => round($widgetSamples[5]['db_ms'], 2),
+];
 
 $checkoutTimes = [];
 for ($i = 0; $i < 10; $i++) {

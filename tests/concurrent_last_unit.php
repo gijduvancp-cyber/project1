@@ -8,11 +8,14 @@ require __DIR__.'/../vendor/autoload.php';
 
 use App\Domain\Inventory\ReceiveNewProduct;
 use App\Domain\Orders\PlaceOrder;
+use App\Enums\StockMovementType;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Color;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\Size;
+use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Str;
@@ -112,13 +115,18 @@ try {
     $success = array_filter($results, fn ($result) => $result['outcome'] === 'success');
     $pool = $receipt->items()->firstOrFail()->productVariant->inventory()->firstOrFail()->fresh();
     $itemCount = OrderItem::whereIn('product_variant_id', $variants)->count();
-    if (count($success) !== 1 || $itemCount !== 1 || $pool->available_quantity !== 0) {
+    $orderIds = OrderItem::whereIn('product_variant_id', $variants)->pluck('order_id');
+    $payments = Payment::whereIn('order_id', $orderIds)->count();
+    $movements = StockMovement::whereIn('product_variant_id', $variants)->where('type', StockMovementType::Sale)->count();
+    $expectedPostings = $results['cashier']['outcome'] === 'success' ? 1 : 0;
+    if (count($success) !== 1 || $itemCount !== 1 || $pool->available_quantity !== 0
+        || $payments !== $expectedPostings || $movements !== $expectedPostings) {
         throw new RuntimeException('Parallel last-unit invariant failed.');
     }
     echo json_encode([
         'workers' => 2, 'results' => $results, 'order_items' => $itemCount,
         'physical' => $pool->quantity, 'reserved' => $pool->reserved_quantity,
-        'available' => $pool->available_quantity,
+        'available' => $pool->available_quantity, 'payments' => $payments, 'stock_movements' => $movements,
     ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL;
 } finally {
     foreach (['', '.cashier.ready', '.checkout.ready', '.go'] as $suffix) {

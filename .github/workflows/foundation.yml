@@ -63,6 +63,8 @@ jobs:
         run: |
           cp .env.example .env
           composer install --no-interaction --prefer-dist
+      - name: Audit locked PHP dependencies
+        run: composer audit --locked
       - name: Check Laravel application boot
         run: |
           php artisan key:generate --force
