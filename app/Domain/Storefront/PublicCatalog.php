@@ -57,7 +57,7 @@ final class PublicCatalog
             ->on('store_variant.product_id', '=', 'products.id')->where('store_variant.price_rank', 1))
             ->select('products.*')->selectRaw('store_variant.sale_price AS store_price, store_variant.original_price AS store_original')
             ->with(['productColors' => fn ($query) => $query->whereHas('variants', fn ($variants) => $variants->active())
-            ->with(['color', 'images' => fn ($images) => $images->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id')->limit(1)])]);
+                ->with(['color', 'images' => fn ($images) => $images->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id')->limit(1)])]);
         foreach (['category', 'brand'] as $filter) {
             $query->when($filters[$filter] ?? null, fn ($builder, $id) => $builder->where($filter.'_id', $id));
         }

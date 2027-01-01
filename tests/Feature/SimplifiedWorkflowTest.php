@@ -123,6 +123,22 @@ class SimplifiedWorkflowTest extends TestCase
         self::assertTrue(PublicCatalog::cards(['sale' => true])->whereKey($product->id)->exists());
     }
 
+    public function test_catalog_cheapest_price_respects_color_and_price_filters(): void
+    {
+        $data = $this->input();
+        $firstColorId = $data['colors'][0]['color_id'];
+        $data['colors'][] = [
+            'color_id' => Color::factory()->create()->id, 'quantity' => 2, 'price' => '90000.00',
+        ];
+        $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $data);
+        $product = $receipt->items()->firstOrFail()->productVariant->productColor->product;
+
+        self::assertSame('90000.00', PublicCatalog::cards()->whereKey($product->id)->firstOrFail()->store_price);
+        self::assertSame('120000.00', PublicCatalog::cards(['color' => $firstColorId])->whereKey($product->id)->firstOrFail()->store_price);
+        self::assertSame('120000.00', PublicCatalog::cards(['min' => '110000.00'])->whereKey($product->id)->firstOrFail()->store_price);
+        self::assertFalse(PublicCatalog::cards(['max' => '80000.00'])->whereKey($product->id)->exists());
+    }
+
     public function test_checkout_cannot_reserve_two_sizes_from_one_unit(): void
     {
         $receipt = app(ReceiveNewProduct::class)->post($this->manager(), $this->input(1));

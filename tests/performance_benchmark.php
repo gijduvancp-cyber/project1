@@ -258,3 +258,7 @@ foreach ($results as $name => $entry) {
         exit(1);
     }
 }
+if ($results['parallel_catalog_search']['errors'] > 0) {
+    fwrite(STDERR, "Parallel catalog search returned an HTTP error.\n");
+    exit(1);
+}
