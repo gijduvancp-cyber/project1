@@ -14,8 +14,11 @@ This review was performed against the SQL-first Laravel application on the branc
 | CSRF and sessions | Web routes and Filament use Laravel session/CSRF middleware; provider callbacks are API routes. Login and registration have throttles. | Keep cookie and HTTPS settings in the deployment checklist below. |
 | Payme / Click | Reviewed credential/signature verification, exact amount checks, locked payment transitions and idempotent provider references. | No provider protocol or accounting rules changed. Sandbox certification remains pending. |
 | Sensitive files | `db.php` is CLI-only; the project web root must be `public/`. | Deployment checklist explicitly requires a public-only web root and blocks secrets/backups. |
+| PHP dependencies | Locked versions had 11 advisories in six packages, including a Livewire remote-code-execution advisory. | Updated exactly those six locked packages to patched compatible releases; the follow-up locked audit reports no advisories. |
 
-No real credentials or customer data were used in the review. `npm audit --omit=dev` returned zero production dependency advisories. The local Composer advisory lookup could not complete because the environment rejected the TLS certificate chain; rerun `composer audit --locked` in a correctly configured trusted environment.
+No real credentials or customer data were used in the review. `npm audit --omit=dev` returned zero production dependency advisories. The initial local Composer lookup failed on an untrusted TLS chain; running with the workspace's trusted CA bundle and the locked six-package update succeeded. Dependency advisories can change; keep the locked audit in CI.
+
+Input review covered: built-in Filament staff login and customer phone/password registration, account ownership, catalog query parameters and product slugs, cart quantities and checkout contact data, Payme JSON-RPC and Click callbacks, Filament resource forms, direct store-operations URLs, cashier sale/search and receipt routes, image uploads, and the standalone installer. Laravel validation and bound query-builder parameters are used for those data paths. The new direct-URL regression test exercises a cashier against all active management sections; existing feature tests cover customer ownership, login throttling, provider replay/amount checks, and POS idempotency. This review does not replace a penetration test.
 
 ## Repeatable measurements
 
@@ -28,6 +31,23 @@ Baseline CI run on a GitHub Linux/X64 runner with four reported CPUs and 16 GB r
 Updated measurements and any query-level findings are recorded in the PR once the corrected CI run completes.
 
 The parallel script starts two independent PHP processes behind a barrier to race cashier sale and website checkout for the same single color-pool unit in different sizes. It requires exactly one accepted order item and zero remaining availability. This exercises separate MySQL connections and row locks, unlike sequential retry tests.
+
+To reproduce in a newly created disposable MySQL 8.4 database whose name ends in `_ci` or `_test`:
+
+```sh
+php db.php --demo
+php db.php --demo
+php tests/database_smoke.php
+composer validate --no-check-publish
+composer audit --locked
+vendor/bin/phpunit
+php tests/performance_benchmark.php
+php tests/concurrent_last_unit.php
+npm ci
+npm run build
+```
+
+Set `APP_ENV=testing`, `APP_DEBUG=false`, and the disposable `DB_*` values before these commands. `db.php` and the benchmark scripts deliberately write data; never point them at an existing store database for this review.
 
 ## Production deployment requirements
 
